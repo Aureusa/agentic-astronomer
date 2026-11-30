@@ -32,6 +32,22 @@ agentic-astronomer --version
 agentic-astronomer-mcp      # starts the MCP server on stdio
 ```
 
+## Logging in to archives
+
+Some archives need an account for non-public data (ESA, ESO) or an API token (MAST).
+Log in once from a terminal; the agent never sees your password:
+
+```bash
+agentic-astronomer login euclid-esa        # prompts for username/e-mail and password
+agentic-astronomer auth-status             # which archives need a login, what is stored
+agentic-astronomer logout euclid-esa
+```
+
+Credentials go to the system keyring if there is one, otherwise to
+`~/.config/agentic-astronomer/credentials.netrc` (readable only by you). You can also
+set `AGENTIC_ASTRONOMER_<ARCHIVE>_USERNAME` / `_PASSWORD` / `_TOKEN`, or reuse an
+existing `~/.netrc` entry for the archive's host.
+
 Install routes for end users (Claude Code plugin, `claude mcp add`, `pip`) will be
 documented once the package is on PyPI.
 

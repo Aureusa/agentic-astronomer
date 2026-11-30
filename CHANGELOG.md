@@ -8,6 +8,38 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Core library (Phase 1):
+  - `core.results`: `TableResult` / `ImageResult` with `.summary()`;
+    `TableResult.from_table` writes a table capped at `max_rows` and reports truncation;
+    `ImageResult.from_fits` reads shape, WCS centre, pixel scale and NaN-robust stats.
+  - `core.coords`: `parse_target` / `parse_coordinates` accept decimal degrees,
+    sexagesimal, galactic (`gal l b` or `frame="galactic"`), object names, `SkyCoord`
+    and `(ra, dec)` tuples; always return ICRS.
+  - `core.resolve`: `resolve_name` tries SIMBAD then NED, caches results, and raises
+    actionable errors that distinguish "not found" from "service down".
+  - `core.cache`: on-disk cache keyed by SHA-256 of (archive, params), atomic writes,
+    root from `AGENTIC_ASTRONOMER_CACHE` (default `~/.cache/agentic-astronomer`).
+  - `core.provenance`: `<file>.provenance.json` sidecars with archive, query, release,
+    citation, UTC timestamp and software versions.
+  - `core.errors` and `core.limits` (default caps, e.g. 500 rows).
+  - `archives.base.Archive` interface with `Capability` and `ArchiveStatus`;
+    unsupported capabilities raise `CapabilityNotSupportedError`.
+  - `archives.registry`: `register`, `get_archive`, `list_archives` (filter by capability).
+  - `core.auth`: one login interface for all archives. `Credentials` (username/e-mail +
+    password, or API token; secrets hidden from repr), `CredentialStore` (lookup order:
+    env vars `AGENTIC_ASTRONOMER_<ARCHIVE>_USERNAME/PASSWORD/TOKEN`, system keyring,
+    `~/.config/agentic-astronomer/credentials.netrc` (mode 600), `~/.netrc` by host).
+    `Archive` gains `auth_method`, `auth_required`, `login()`, `logout()`,
+    `ensure_login()` and `auth_status()`; each archive implements a small `_login()`.
+  - CLI: `agentic-astronomer login <archive>` (prompts, verifies, saves),
+    `logout <archive>`, `auth-status [archive]`.
+  - `core.coverage`: sky footprints. Every archive must implement `coverage()`, returning
+    `AllSky`, `DecRange`, `MOCCoverage` (IVOA MOC from a file, URL or the CDS MOCServer,
+    downloaded once and cached) or `PointedCoverage` (no fixed footprint).
+    `Archive.check_coverage(coord, radius_arcsec)` and `check_coverage_all(...)` classify
+    a position or cone as inside / partial / outside / unknown with an actionable message.
+    New dependency: `mocpy`.
+- Offline tests for all of the above; sockets are blocked unless `--remote` is given.
 - Repository skeleton (Phase 0): `agentic_astronomer` package layout, `pyproject.toml`
   (hatchling), console scripts `agentic-astronomer` and `agentic-astronomer-mcp`,
   an MCP server with no tools yet (mcp SDK 2.x `MCPServer`), offline test suite with

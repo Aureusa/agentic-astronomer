@@ -25,12 +25,14 @@ Instructions for agents (and people) developing this repository. The roadmap is 
   response when output was truncated.
 - **Errors must be actionable.** For example "Archive X returned 503; try again or check
   `archive_status`", not a raw traceback.
-- **No credentials in tool arguments.** Read them from environment variables or the
-  astroquery keyring.
+- **No credentials in tool arguments, outputs or logs.** Archives get them from
+  `CredentialStore` (env vars, keyring, credentials file, `~/.netrc`); people store them
+  with `agentic-astronomer login <archive>`. Only `Credentials.summary()` may be shown.
 - **Pin and verify library APIs.** The `mcp` SDK 2.x renamed `FastMCP` to
   `mcp.server.MCPServer`; check the installed version before writing server code. Do the
   same for astroquery modules, which change between releases.
-- **Tests must not hit the network by default.** Record responses with `pytest-recording`
+- **Tests must not hit the network by default.** Sockets are blocked unless `--remote`
+  is given. Record responses with `pytest-recording`
   (vcrpy). Mark live tests `@pytest.mark.remote`; they are skipped unless `--remote` is given.
 - Work in small, PR-sized steps, and add each change to `CHANGELOG.md` under "Unreleased".
 
@@ -48,10 +50,34 @@ Async tests use anyio's pytest plugin: mark them `@pytest.mark.anyio`.
 
 ## Adding an archive
 
+**Choose the client first.** The `Archive` subclass is a thin adapter; the code that
+talks to the service (the client) should come from, in order of preference:
+
+1. **astroquery**, if it has a module for the archive (ESA Euclid/Gaia, MAST, ESO, IRSA,
+   SIMBAD, VizieR, ...). Do not re-implement what astroquery already does.
+2. **pyvo**, if the archive offers standard VO services (TAP, SIA, SSA): many surveys
+   without an astroquery module still have these (e.g. check ASTRON's vo.astron.nl for
+   LoTSS before writing anything LOFAR-specific).
+3. **Our own client**, only when neither fits (e.g. the LOFAR Long Term Archive's
+   staging and download services). Put it in `archives/clients/<name>.py` as plain
+   HTTP code that knows nothing about `Archive`, results or provenance, follows
+   astroquery's conventions (method names, astropy tables), and is tested on its own
+   with recorded responses, so it could later be contributed upstream to astroquery.
+
+Then:
+
 1. Create `src/agentic_astronomer/archives/<name>.py` with a class implementing `Archive`
-   (`name`, `capabilities`, `status()`, `citation()`, and only the capabilities the archive
-   supports: `cone_search()`, `cutout()`, `query()`, …).
-2. Register it so that `get_archive("<name>")` and `list_archives()` find it.
+   (`name`, `capabilities`, `status()`, `citation()`, `coverage()`, and only the
+   capabilities the archive supports: `cone_search()`, `cutout()`, `query()`, …).
+   For `coverage()`, prefer the survey's published MOC (`MOCCoverage.from_mocserver(...)`
+   for anything with a CDS HiPS or VizieR ID); use `AllSky`, `DecRange` or
+   `PointedCoverage` where they fit. Build it once and return the same object.
+   If the archive needs a login, set `auth_method` (`PASSWORD` or `TOKEN`),
+   `auth_required`, `auth_host`, `auth_signup_url`, and write `_login(credentials)`: a
+   few lines wrapping the archive's own mechanism (see "Login wrappers" below). Data
+   methods call `self.ensure_login()` first.
+2. Decorate the class with `@register` and add the module name to `BUILTIN_MODULES` in
+   `archives/registry.py`, so `get_archive("<name>")` and `list_archives()` find it.
 3. Add the archive's citation / acknowledgement text, returned by `citation()` and written
    into every provenance sidecar.
 4. Add tests: recorded-response tests for each capability, and one `@pytest.mark.remote`
@@ -61,3 +87,34 @@ Async tests use anyio's pytest plugin: mark them `@pytest.mark.anyio`.
 No MCP server changes should be needed: tools are generic and take an `archive` argument.
 If you find yourself editing `mcp/server.py` to add an archive, the logic belongs in the
 library instead.
+
+## Login wrappers
+
+Every archive logs in the same way from the outside (`archive.login()` /
+`ensure_login()`, credentials from `CredentialStore`). Inside, `_login` adapts to the
+archive. Typical shapes:
+
+```python
+# ESA TAP+ archives (Euclid, Gaia, ...): username + password
+def _login(self, credentials: Credentials) -> None:
+    self._tap.login(user=credentials.username, password=credentials.password)
+
+
+# ESO: astroquery's public login() prompts or reads astroquery's keyring, so call the
+# step that takes the password directly (check it still exists in the pinned version).
+def _login(self, credentials: Credentials) -> None:
+    self._eso._authenticate(username=credentials.username, password=credentials.password)
+
+
+# MAST: API token instead of a password (auth_method = AuthMethod.TOKEN)
+def _login(self, credentials: Credentials) -> None:
+    self._observations.login(token=credentials.token)
+
+
+# Services without astroquery support (e.g. LOFAR LTA): use a requests.Session with
+# the service's own auth, or write the client's config file, here.
+```
+
+Raise (any exception) on a rejected login; `Archive.login` turns it into an actionable
+`AuthenticationFailedError` without the password. Never log or return `credentials`.
+

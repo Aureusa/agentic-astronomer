@@ -6,6 +6,9 @@ marked ``@pytest.mark.remote`` and only run with ``pytest --remote``.
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 import pytest
 
 
@@ -18,6 +21,12 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     )
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    # Offline by default: pytest-recording blocks sockets unless a cassette is replaying.
+    if not config.getoption("--remote"):
+        config.option.block_network = True
+
+
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     if config.getoption("--remote"):
         return
@@ -25,6 +34,33 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     for item in items:
         if "remote" in item.keywords:
             item.add_marker(skip_remote)
+
+
+@pytest.fixture(autouse=True)
+def isolated_cache(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> Path:
+    """Keep every test away from the user's real cache directory."""
+    path = tmp_path_factory.mktemp("cache")
+    monkeypatch.setenv("AGENTIC_ASTRONOMER_CACHE", str(path))
+    return path
+
+
+@pytest.fixture(autouse=True)
+def isolated_credentials(
+    tmp_path_factory: pytest.TempPathFactory, monkeypatch: pytest.MonkeyPatch
+) -> Path:
+    """Never touch the real keyring, ~/.netrc or credentials file; clear credential env vars."""
+    home = tmp_path_factory.mktemp("home")
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("AGENTIC_ASTRONOMER_CREDENTIALS", str(home / "credentials.netrc"))
+    monkeypatch.setattr("agentic_astronomer.core.auth._usable_keyring", lambda: None)
+    for name in list(os.environ):
+        if name.startswith("AGENTIC_ASTRONOMER_") and name.endswith(
+            ("_USERNAME", "_PASSWORD", "_TOKEN")
+        ):
+            monkeypatch.delenv(name)
+    return home
 
 
 @pytest.fixture

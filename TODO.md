@@ -74,23 +74,32 @@ astronomical data from telescope archives. It is shipped as **one repo, four lay
 
 ## Phase 1 — Core library
 
-- [ ] `core/results.py`: dataclasses `TableResult` (path, n_rows, columns, truncated) and
+- [x] `core/results.py`: dataclasses `TableResult` (path, n_rows, columns, truncated) and
       `ImageResult` (path, shape, band, wcs_center, pixel_scale_arcsec, stats), each with
       `.summary()` → short dict for the model.
-- [ ] `core/coords.py`: parse "RA Dec" in deg or sexagesimal, galactic, or object name → `SkyCoord`.
-- [ ] `core/resolve.py`: name resolution via SIMBAD with NED fallback.
-- [ ] `core/cache.py`: on-disk cache keyed by hash(archive, params); configurable dir
+- [x] `core/coords.py`: parse "RA Dec" in deg or sexagesimal, galactic, or object name → `SkyCoord`.
+- [x] `core/resolve.py`: name resolution via SIMBAD with NED fallback.
+- [x] `core/cache.py`: on-disk cache keyed by hash(archive, params); configurable dir
       (`AGENTIC_ASTRONOMER_CACHE`, default `~/.cache/agentic-astronomer`).
-- [ ] `core/provenance.py`: write/read sidecar JSON as described in ground rules.
-- [ ] `archives/base.py`: abstract `Archive` interface:
+- [x] `core/provenance.py`: write/read sidecar JSON as described in ground rules.
+- [x] `archives/base.py`: abstract `Archive` interface:
       `name`, `capabilities` (cone_search / cutout / adql / spectra / products),
       `status()`, `cone_search()`, `cutout()`, `query()`, `citation()`.
-- [ ] Registry: `get_archive(name)`, `list_archives()`.
-- [ ] Unit tests for all of the above (no network).
+- [x] Registry: `get_archive(name)`, `list_archives()`.
+- [x] `core/auth.py` + `Archive.login()/ensure_login()/auth_status()`: one login interface for
+      all archives (username/e-mail + password, or API token). Each archive wraps its own
+      mechanism in a small `_login()`; credentials come from env vars, keyring, a 0600
+      credentials file or `~/.netrc`. CLI: `agentic-astronomer login|logout|auth-status`.
+- [x] `core/coverage.py`: every archive declares its sky footprint (`AllSky`, `DecRange`,
+      `MOCCoverage` from the CDS MOCServer, `PointedCoverage`); `check_coverage` says whether
+      a position/cone is inside, partial, outside or unknown; `check_coverage_all` ranks archives.
+- [x] Unit tests for all of the above (no network).
 
 ## Phase 2 — First archives (MVP)
 
-Each archive implements only the capabilities it supports.
+Each archive implements only the capabilities it supports, and declares its `coverage()`
+(e.g. Euclid Q1 via `MOCCoverage.from_mocserver("CDS/P/Euclid/Q1/VIS", ...)`, Gaia `AllSky`,
+MAST `PointedCoverage`).
 
 - [ ] **Euclid (ESA)** via `astroquery.esa.euclid`: status, cone search on MER catalogue,
       cutouts from MER mosaics, ADQL. Handle the archive environment (PDR) and current
@@ -110,6 +119,11 @@ Keep the tool surface small and generic (parameterized by `archive`), not one to
 - [ ] `resolve_object(name)` → coords + basic SIMBAD info
 - [ ] `list_archives()` → names, capabilities, bands
 - [ ] `archive_status(archive)`
+- [ ] `auth_status(archive?)` → which archives need a login and whether credentials are stored
+      (never the secrets); on `AuthenticationRequiredError` the tool tells the user to run
+      `agentic-astronomer login <archive>` in a terminal. No tool ever takes a password.
+- [ ] `check_coverage(target, radius_arcsec=0, archive?)` → coverage per archive (all archives if
+      none given); data tools should run this first and return the "outside" message instead of querying
 - [ ] `cone_search(archive, target, radius_arcsec, columns?, max_rows=500)` → `TableResult` summary
 - [ ] `get_cutout(archive, target, size_arcsec, band, out_dir?)` → `ImageResult` summary
 - [ ] `run_query(archive, adql, max_rows=500)` → `TableResult` summary
@@ -149,6 +163,7 @@ Skills carry procedure and judgment; scripts in them should call the library.
 ## Phase 6 — Later
 
 - [ ] More archives: Legacy Surveys / DESI, SDSS, Pan-STARRS, ESO, NED, IRSA (WISE, Spitzer), LSST/Rubin when public.
+- [ ] LOFAR (LTA / LoTSS): not in astroquery; needs its own client and `_login` wrapper.
 - [ ] Spectra retrieval (Euclid NISP, DESI, SDSS) with the same path+summary pattern.
 - [ ] Async jobs for large queries, with `job_status` / `job_result` tools.
 - [ ] Optional quick-look PNG renderer so the agent can *look* at a cutout (asinh stretch).

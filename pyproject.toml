@@ -25,6 +25,7 @@ dependencies = [
     "astropy>=6.0",
     "astroquery>=0.4.10",
     "mcp>=2.3,<3",  # 2.x API: mcp.server.MCPServer (was FastMCP in 1.x)
+    "mocpy>=0.17",  # sky coverage maps (MOCs)
     "numpy>=1.26",
     "pyvo>=1.5",
 ]
@@ -73,5 +74,5 @@ packages = ["agentic_astronomer"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["astroquery.*", "pyvo.*"]
+module = ["astropy.*", "astroquery.*", "mocpy.*", "pyvo.*"]
 ignore_missing_imports = true
