@@ -1,0 +1,77 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agentic-astronomer"
+dynamic = ["version"]
+description = "Retrieve astronomical data from telescope archives: a Python library, CLI and MCP server for AI agents."
+readme = "README.md"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "agentic-astronomer contributors" }]
+keywords = ["astronomy", "archives", "astroquery", "mcp", "euclid", "gaia", "mast"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Astronomy",
+]
+dependencies = [
+    "astropy>=6.0",
+    "astroquery>=0.4.10",
+    "mcp>=2.3,<3",  # 2.x API: mcp.server.MCPServer (was FastMCP in 1.x)
+    "numpy>=1.26",
+    "pyvo>=1.5",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=1.10",
+    "pytest>=8.0",
+    "pytest-recording>=0.13",
+    "ruff>=0.6",
+]
+
+[project.scripts]
+agentic-astronomer = "agentic_astronomer.cli:main"
+agentic-astronomer-mcp = "agentic_astronomer.mcp.server:main"
+
+[project.urls]
+Homepage = "https://github.com/Aureusa/agentic-astronomer"
+Issues = "https://github.com/Aureusa/agentic-astronomer/issues"
+
+[tool.hatch.version]
+path = "src/agentic_astronomer/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agentic_astronomer"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "remote: test talks to a live archive; skipped unless --remote is given",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+packages = ["agentic_astronomer"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["astroquery.*", "pyvo.*"]
+ignore_missing_imports = true

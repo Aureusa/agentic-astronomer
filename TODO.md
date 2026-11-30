@@ -1,0 +1,162 @@
+# agentic-astronomer — TODO
+
+An open-source toolbox that lets Claude (and other MCP-capable agents) retrieve
+astronomical data from telescope archives. It is shipped as **one repo, four layers**:
+
+1. **Python library** (`agentic_astronomer`): all real logic. Usable without any AI.
+2. **MCP server** (`agentic-astronomer-mcp`): a thin wrapper exposing the library as tools.
+3. **Skills** (`skills/*/SKILL.md`): written workflows that tell the agent *how* to use the tools well.
+4. **Claude Code plugin** (`.claude-plugin/`): bundles the MCP server and skills so users install everything in one step.
+
+> Name `agentic-astronomer` is a placeholder. Check that the name is free on PyPI and GitHub
+> before Phase 0 ends, and rename everywhere if needed.
+
+---
+
+## Ground rules for the agent working on this
+
+- **Logic lives in the library, never in the MCP layer.** MCP tool functions should be
+  ≤ ~15 lines: validate args, call the library, format the result.
+- **Never return pixels or big tables to the model.** Tools save data to disk and return
+  a path plus a short summary (shape, WCS center, pixel scale, band, row count, a few stats).
+- **Every result is reproducible.** Write a provenance sidecar (`<file>.provenance.json`)
+  with: archive, service URL, archive environment/release, exact query or parameters,
+  UTC timestamp, `agentic_astronomer` / `astroquery` / `astropy` versions, and the citation /
+  acknowledgement text required by that archive.
+- **Cap everything.** Default row limit (e.g. 500), default max cutout size, and say
+  explicitly in the response when output was truncated.
+- **Errors must be actionable.** "Archive X returned 503; try again or check `archive_status`",
+  not a raw traceback.
+- **No credentials in tool arguments.** Read them from env vars or the astroquery keyring.
+- **Pin and verify library APIs.** The `mcp` Python SDK 2.x renamed `FastMCP` → `MCPServer`;
+  check the installed version's docs before writing server code. Same for astroquery modules.
+- **Tests must not hit the network by default.** Record responses (`pytest-recording` / vcrpy)
+  and mark live tests with `@pytest.mark.remote`, skipped unless `--remote` is passed.
+- Small PR-sized steps. Update `CHANGELOG.md` under "Unreleased" with each change.
+
+---
+
+## Phase 0 — Repo skeleton
+
+- [x] Create layout:
+  ```
+  agentic-astronomer/
+  ├── .claude-plugin/
+  │   ├── plugin.json            # plugin manifest (name, version, description, author)
+  │   └── marketplace.json       # lets users add this repo as a plugin marketplace
+  ├── .mcp.json                  # MCP server config used by the plugin
+  ├── skills/
+  │   └── <skill-name>/SKILL.md
+  ├── src/agentic_astronomer/
+  │   ├── __init__.py
+  │   ├── core/                  # coords, name resolution, cache, provenance, result types
+  │   ├── archives/              # one module per archive + base.py interface
+  │   ├── mcp/server.py          # MCP server (thin)
+  │   └── cli.py                 # `agentic-astronomer` CLI (same functions, for humans/scripts)
+  ├── tests/
+  ├── docs/
+  ├── examples/
+  ├── pyproject.toml
+  ├── CLAUDE.md                  # instructions for agents developing THIS repo
+  ├── README.md
+  ├── CONTRIBUTING.md
+  ├── CHANGELOG.md
+  └── LICENSE                    # BSD-3-Clause (matches astropy/astroquery ecosystem)
+  ```
+- [x] `pyproject.toml` with hatchling or setuptools, Python ≥ 3.11, deps: `astropy`,
+      `astroquery`, `mcp`, `numpy`, `pyvo`. Dev extras: `pytest`, `pytest-recording`, `ruff`, `mypy`.
+- [x] Console scripts: `agentic-astronomer` (CLI) and `agentic-astronomer-mcp` (MCP server, stdio).
+- [x] GitHub Actions: ruff, mypy, pytest (offline) on 3.11–3.13.
+- [x] `CLAUDE.md` for contributors' agents: the ground rules above, how to run tests,
+      "add an archive" checklist (Phase 3).
+- [x] Acceptance: `pip install -e .[dev] && pytest` passes; `agentic-astronomer-mcp` starts and
+      lists zero tools without crashing.
+
+## Phase 1 — Core library
+
+- [ ] `core/results.py`: dataclasses `TableResult` (path, n_rows, columns, truncated) and
+      `ImageResult` (path, shape, band, wcs_center, pixel_scale_arcsec, stats), each with
+      `.summary()` → short dict for the model.
+- [ ] `core/coords.py`: parse "RA Dec" in deg or sexagesimal, galactic, or object name → `SkyCoord`.
+- [ ] `core/resolve.py`: name resolution via SIMBAD with NED fallback.
+- [ ] `core/cache.py`: on-disk cache keyed by hash(archive, params); configurable dir
+      (`AGENTIC_ASTRONOMER_CACHE`, default `~/.cache/agentic-astronomer`).
+- [ ] `core/provenance.py`: write/read sidecar JSON as described in ground rules.
+- [ ] `archives/base.py`: abstract `Archive` interface:
+      `name`, `capabilities` (cone_search / cutout / adql / spectra / products),
+      `status()`, `cone_search()`, `cutout()`, `query()`, `citation()`.
+- [ ] Registry: `get_archive(name)`, `list_archives()`.
+- [ ] Unit tests for all of the above (no network).
+
+## Phase 2 — First archives (MVP)
+
+Each archive implements only the capabilities it supports.
+
+- [ ] **Euclid (ESA)** via `astroquery.esa.euclid`: status, cone search on MER catalogue,
+      cutouts from MER mosaics, ADQL. Handle the archive environment (PDR) and current
+      DR1-Foundation naming — verify against ESA docs.
+- [ ] **Euclid (IRSA)** as alternative backend if ESA is down (SIA/TAP via pyvo or astroquery.ipac.irsa).
+- [ ] **Gaia** via `astroquery.gaia`: cone search, ADQL.
+- [ ] **MAST** via `astroquery.mast`: observation search (HST/JWST/TESS), cutouts
+      (`TesscutClass` for TESS, `Zcut`/HAPcut where available), product download with size check.
+- [ ] **Generic cutouts** via CDS `hips2fits`: any HiPS survey (DSS, 2MASS, PanSTARRS, …).
+- [ ] **SIMBAD / VizieR**: object info, catalogue search.
+- [ ] Recorded-response tests per archive + one `@remote` smoke test each.
+
+## Phase 3 — MCP server
+
+Keep the tool surface small and generic (parameterized by `archive`), not one tool per archive.
+
+- [ ] `resolve_object(name)` → coords + basic SIMBAD info
+- [ ] `list_archives()` → names, capabilities, bands
+- [ ] `archive_status(archive)`
+- [ ] `cone_search(archive, target, radius_arcsec, columns?, max_rows=500)` → `TableResult` summary
+- [ ] `get_cutout(archive, target, size_arcsec, band, out_dir?)` → `ImageResult` summary
+- [ ] `run_query(archive, adql, max_rows=500)` → `TableResult` summary
+- [ ] `search_products(archive, target, radius_arcsec, filters?)` / `download_product(archive, product_id, max_mb)`
+- [ ] Tool descriptions: one sentence on what, one on when to use it, units stated explicitly.
+- [ ] Integration test: start server over stdio with the MCP client, list tools, call each
+      with recorded responses.
+- [ ] Document "add an archive" checklist: implement `Archive`, register, add tests,
+      add citation text, update README table. No MCP changes should be needed.
+
+## Phase 4 — Skills
+
+Skills carry procedure and judgment; scripts in them should call the library.
+
+- [ ] `skills/euclid-cutouts/` — building a cutout dataset for ML from a source list:
+      band choice, sizes, normalization notes, train/test split by sky region, provenance.
+- [ ] `skills/multiwavelength-lookup/` — given a target: resolve, check which archives
+      cover it, fetch a quick cutout per survey, summarize coverage.
+- [ ] `skills/archive-etiquette/` — row limits, async/batch jobs for large queries,
+      acknowledgements and citation requirements per archive.
+- [ ] Each `SKILL.md`: frontmatter `name` + `description` (say *when* to use it), steps,
+      pitfalls; keep under ~150 lines and move detail into reference files.
+
+## Phase 5 — Claude Code plugin + distribution
+
+- [ ] `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` (verify the
+      current schema in the Claude Code plugin docs).
+- [ ] `.mcp.json` launching the server via `uvx agentic-astronomer-mcp` so users need no manual install.
+- [ ] Publish to PyPI via GitHub Actions trusted publishing on tag.
+- [ ] README install section covering all three routes:
+      1. Plugin: `/plugin marketplace add <owner>/agentic-astronomer` then `/plugin install agentic-astronomer@<marketplace>`
+      2. MCP only: `claude mcp add agentic-astronomer -- uvx agentic-astronomer-mcp`
+      3. Library only: `pip install agentic-astronomer`
+- [ ] Also document setup for other MCP clients (Claude Desktop, Cursor) since MCP is client-agnostic.
+- [ ] Test the full install from a clean machine/container.
+
+## Phase 6 — Later
+
+- [ ] More archives: Legacy Surveys / DESI, SDSS, Pan-STARRS, ESO, NED, IRSA (WISE, Spitzer), LSST/Rubin when public.
+- [ ] Spectra retrieval (Euclid NISP, DESI, SDSS) with the same path+summary pattern.
+- [ ] Async jobs for large queries, with `job_status` / `job_result` tools.
+- [ ] Optional quick-look PNG renderer so the agent can *look* at a cutout (asinh stretch).
+- [ ] Docs site (mkdocs-material) with per-archive pages.
+
+## Definition of done for v0.1
+
+- Euclid, Gaia, MAST, hips2fits and SIMBAD work through library, CLI and MCP.
+- Offline test suite green in CI; remote smoke tests pass manually.
+- Installable as a Claude Code plugin from the GitHub repo and as `uvx agentic-astronomer-mcp`.
+- Every downloaded file has a provenance sidecar with citation text.

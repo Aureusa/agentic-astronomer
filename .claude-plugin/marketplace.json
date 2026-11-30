@@ -1,0 +1,13 @@
+{
+  "name": "agentic-astronomer",
+  "owner": {
+    "name": "agentic-astronomer contributors"
+  },
+  "plugins": [
+    {
+      "name": "agentic-astronomer",
+      "source": "./",
+      "description": "MCP tools and skills for retrieving data from telescope archives."
+    }
+  ]
+}

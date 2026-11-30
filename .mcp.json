@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "agentic-astronomer": {
+      "command": "uvx",
+      "args": ["--from", "agentic-astronomer", "agentic-astronomer-mcp"]
+    }
+  }
+}

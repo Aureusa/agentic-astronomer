@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.DS_Store
+# local data written by the toolbox
+*.fits
+*.fits.gz
+*.provenance.json
+.claude/settings.local.json
+CLAUDE.local.md
