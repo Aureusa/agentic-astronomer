@@ -32,3 +32,9 @@ request and one file; nothing is stitched together by agentic-astronomer.
 
 - **What you see:** a few very large pixels (21 arcsec each) and a time series, not a
   sharp image. The quick-look shows the median over time.
+
+## Saturated stars in Euclid mosaics
+
+- **What you see:** a bright star with diffraction spikes and a black core.
+- **Why:** saturated pixels are set to exactly 0 in the MER mosaics (not NaN), so the core
+  is darker than the surrounding wings. Flag these for most uses.

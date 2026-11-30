@@ -48,6 +48,8 @@ check job_status occasionally (not in a tight loop).
 - Never ask the user for a password or token. If a login is needed, ask them to run \
 `agentic-astronomer login <archive>` in a terminal.
 - Every file has a .provenance.json sidecar; use citations to get the acknowledgement text.
+- To look at images yourself (e.g. to flag bad cutouts), use quicklook with \
+show_to_agent=True; to wait for a job, use job_status with wait_s.
 - Leave out_dir unset unless the user asks: results then go to the user's data folder, which \
 background jobs can also reach. Do not put results in a temporary or scratch directory.
 """
@@ -263,7 +265,8 @@ def create_server() -> MCPServer:
         """Write PNG previews for the user to open: one FITS file gives one PNG, several files
         (or a folder of cutouts) give a labelled mosaic (100 per page). Returns the PNG paths.
         stretch: asinh, linear, log or sqrt. sample: random subset for large folders.
-        show_to_agent: also return the first image to you (costs ~1-2k tokens); default off."""
+        show_to_agent: also return the first image to you (~1-2k tokens). Set it to True
+        whenever you must judge images yourself (inspecting, flagging bad cutouts)."""
         from agentic_astronomer.core.quicklook import MAX_TILES, render_mosaic, render_png
 
         files = _fits_files(paths)
@@ -386,14 +389,14 @@ def create_server() -> MCPServer:
 
     @server.tool()
     @_tool_errors
-    def job_status(job_id: str | None = None) -> dict[str, Any]:
-        """Status and progress of a background job; without job_id, the recent jobs. Check
-        occasionally (minutes apart), not in a loop. When done, the result has the batch
-        folder, manifest and counts (ok / exists / outside / failed)."""
-        from agentic_astronomer.core.jobs import job_status as status_of
-        from agentic_astronomer.core.jobs import list_jobs
+    def job_status(job_id: str | None = None, wait_s: float = 0.0) -> dict[str, Any]:
+        """Status and progress of a background job; without job_id, the recent jobs.
+        wait_s (seconds, at most 120): wait for the job to finish before answering. To wait
+        for a job, call this with wait_s=120 (repeat if still running); do not sleep or
+        poll in a loop. When done, the result has the output folder, manifest and counts."""
+        from agentic_astronomer.core.jobs import list_jobs, wait_for_job
 
-        return status_of(job_id) if job_id else {"jobs": list_jobs()[:20]}
+        return wait_for_job(job_id, wait_s) if job_id else {"jobs": list_jobs()[:20]}
 
     @server.tool()
     @_tool_errors

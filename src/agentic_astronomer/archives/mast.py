@@ -476,6 +476,7 @@ class Mast(Archive):
             service_url=f"{SERVICE_URL}/hapcut/",
             release="Hubble Advanced Products (HAP)",
             notes=notes,
+            expected=(coord, size_arcsec),
         )
 
 

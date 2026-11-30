@@ -112,6 +112,20 @@ DEFAULT_RESOLVERS: tuple[tuple[str, Lookup], ...] = (
 
 _CACHE_NAMESPACE = "name-resolution"
 
+# Survey fields that SIMBAD / NED do not know by name. Centres from Euclid Collaboration:
+# Moneti et al. (2022, A&A 658, A126).
+KNOWN_FIELDS: dict[str, tuple[str, float, float]] = {
+    "euclid deep field north": ("Euclid Deep Field North (EDF-N)", 269.733, 66.018),
+    "edf-n": ("Euclid Deep Field North (EDF-N)", 269.733, 66.018),
+    "edfn": ("Euclid Deep Field North (EDF-N)", 269.733, 66.018),
+    "euclid deep field south": ("Euclid Deep Field South (EDF-S)", 61.241, -48.423),
+    "edf-s": ("Euclid Deep Field South (EDF-S)", 61.241, -48.423),
+    "edfs": ("Euclid Deep Field South (EDF-S)", 61.241, -48.423),
+    "euclid deep field fornax": ("Euclid Deep Field Fornax (EDF-F)", 52.932, -28.088),
+    "edf-f": ("Euclid Deep Field Fornax (EDF-F)", 52.932, -28.088),
+    "edff": ("Euclid Deep Field Fornax (EDF-F)", 52.932, -28.088),
+}
+
 
 def _normalise(name: str) -> str:
     return re.sub(r"\s+", " ", name.strip()).lower()
@@ -130,6 +144,9 @@ def resolve_name(
     """
     if not name or not name.strip():
         raise NameResolutionError("Empty object name. Give a name like 'M31' or coordinates.")
+    field = KNOWN_FIELDS.get(_normalise(name).replace("euclid deep field (", "").rstrip(")"))
+    if field is not None:
+        return ResolvedObject(name, field[0], field[1], field[2], "built-in field list", "field")
     key = {"name": _normalise(name)}
     if use_cache:
         cache = cache or Cache()

@@ -260,6 +260,14 @@ def _from_table(
         glon, glat = _find(names, GLON_NAMES), _find(names, GLAT_NAMES)
         if glon and glat and not (ra_col or dec_col):
             ra_col, dec_col, frame = glon, glat, "galactic"
+    if bool(ra_col) != bool(dec_col):
+        # Half a coordinate pair: never fall back to resolving names (it would send every
+        # row's ID to SIMBAD); ask for the missing column instead.
+        found, missing = ("RA", "Dec") if ra_col else ("Dec", "RA")
+        raise InvalidQueryError(
+            f"Found a {found} column ({ra_col or dec_col!r}) but no {missing} column. "
+            f"Columns: {', '.join(names[:40])}. Pass ra_col and dec_col explicitly."
+        )
     id_col = id_col or _find([n for n in names if n not in (ra_col, dec_col)], ID_NAMES)
     detected: dict[str, str | None] = {"ra": ra_col, "dec": dec_col, "id": id_col, "frame": frame}
 

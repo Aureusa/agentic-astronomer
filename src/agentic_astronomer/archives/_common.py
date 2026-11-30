@@ -10,10 +10,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import requests
+from astropy import units as u
 from astropy.coordinates import SkyCoord
 from astropy.table import Table
 
-from agentic_astronomer.core.errors import InvalidQueryError, short_message
+from agentic_astronomer.core.errors import (
+    ArchiveUnavailableError,
+    InvalidQueryError,
+    short_message,
+)
 from agentic_astronomer.core.output import output_path
 from agentic_astronomer.core.provenance import Provenance, write_provenance
 from agentic_astronomer.core.results import ImageResult, TableResult
@@ -131,9 +136,21 @@ def finish_image(
     release: str | None = None,
     notes: Sequence[str] = (),
     extra: Mapping[str, Any] | None = None,
+    expected: tuple[SkyCoord, float] | None = None,
 ) -> ImageResult:
-    """Summarise a downloaded FITS image and write its provenance sidecar."""
+    """Summarise a downloaded FITS image and write its provenance sidecar.
+
+    ``expected`` = (position, size in arcsec) of the request: the image must actually be
+    of that position (see ``check_centre``); otherwise the file is deleted and an error
+    raised, so a wrong cutout is never kept.
+    """
     result = ImageResult.from_fits(path, band=band, archive=archive.name)
+    if expected is not None:
+        try:
+            check_centre(result, *expected)
+        except ArchiveUnavailableError:
+            path.unlink(missing_ok=True)
+            raise
     prov = Provenance(
         archive=archive.name,
         query=query,
@@ -145,6 +162,28 @@ def finish_image(
     if notes:
         prov.extra["notes"] = list(notes)
     return replace(result, provenance_path=write_provenance(path, prov), notes=tuple(notes))
+
+
+def check_centre(result: ImageResult, coord: SkyCoord, size_arcsec: float) -> None:
+    """Raise if the image is not of the requested position.
+
+    A full-size cutout must be centred within max(1", 1.5 px); a truncated one (at an image
+    edge) must still contain the position. Catches mixed-up responses, which happened with
+    a client shared between threads.
+    """
+    if result.wcs_center is None or not result.pixel_scale_arcsec:
+        return
+    scale = result.pixel_scale_arcsec
+    full = all(n * scale >= 0.9 * size_arcsec for n in result.shape[-2:])
+    tolerance = max(1.0, 1.5 * scale) if full else 0.75 * size_arcsec
+    centre = SkyCoord(result.wcs_center[0] * u.deg, result.wcs_center[1] * u.deg)
+    offset = float(centre.separation(coord.icrs).arcsec)
+    if offset > tolerance:
+        raise ArchiveUnavailableError(
+            f"The returned cutout is centred {offset:.1f} arcsec from the requested position "
+            f"(tolerance {tolerance:.1f}); it was discarded as a mixed-up or wrong response. "
+            "Retry the request."
+        )
 
 
 _AVAILABLE = re.compile(r"<(?:\w+:)?available>\s*(true|false)\s*</", re.I)

@@ -1,0 +1,15 @@
+{
+  "n_rows": 200,
+  "n_unusable_rows": 5,
+  "n_outside_dr1": 20,
+  "n_inside_dr1": 175,
+  "duplicate_ids": [
+    "EDFS-004",
+    "WIDES-071",
+    "WIDEN-141"
+  ],
+  "ra_col": "RAdeg",
+  "dec_col": "DEdeg",
+  "id_col": "name",
+  "note": "DEdeg is deliberately not an auto-detected Dec column name."
+}

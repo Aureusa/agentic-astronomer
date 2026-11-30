@@ -7,6 +7,7 @@ mirror) are tried in order, so a maintenance window at one does not stop queries
 
 from __future__ import annotations
 
+import threading
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -80,7 +81,7 @@ class TapArchive(Archive):
 
     def __init__(self, service_factory: ServiceFactory | None = None) -> None:
         self._factory = service_factory or _pyvo_service
-        self._services: dict[str, Any] = {}
+        self._local = threading.local()  # one service (HTTP session) per thread
 
     @property
     def service_url(self) -> str | None:  # type: ignore[override]
@@ -90,9 +91,10 @@ class TapArchive(Archive):
         return status_from_endpoints(self, [(e.label, e.url) for e in self.endpoints])
 
     def _service(self, endpoint: TapEndpoint) -> Any:
-        if endpoint.url not in self._services:
-            self._services[endpoint.url] = self._factory(endpoint.url)
-        return self._services[endpoint.url]
+        services: dict[str, Any] = self._local.__dict__.setdefault("services", {})
+        if endpoint.url not in services:
+            services[endpoint.url] = self._factory(endpoint.url)
+        return services[endpoint.url]
 
     def run_adql(self, adql: str, max_rows: int) -> tuple[Table, TapEndpoint, list[str]]:
         """Run ``adql`` (limited to ``max_rows + 1`` rows), failing over between endpoints.

@@ -23,6 +23,7 @@ import os
 import re
 import shutil
 import tempfile
+import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -49,8 +50,12 @@ from agentic_astronomer.core.output import output_path
 from agentic_astronomer.core.results import ImageResult
 
 TAP_URL = "https://eas.esac.esa.int/tap-server/tap"
-CUTOUT_ATTEMPTS = 2
+CUTOUT_ATTEMPTS = 3
 CUTOUT_RETRY_WAIT_S = 5.0
+_CUTOUT_LOCK = threading.Lock()
+"""One cutout request at a time per process: the ESA cutout service returns other
+requests' cutouts when called concurrently (7 of 40 wrong with 4 parallel requests, Nov
+2026), and sometimes answers HTTP 200 with an empty body."""
 
 BANDS: dict[str, tuple[str, str]] = {
     # band name -> (filter_name in mosaic_product, instrument for the cutout service)
@@ -168,6 +173,23 @@ def build_footprint_moc(
     return Path(name)
 
 
+def _validate_cutout(path: Path, coord: SkyCoord, size_arcsec: float) -> str | None:
+    """Why a downloaded cutout is unusable (empty, unreadable, wrong position), or None."""
+    from agentic_astronomer.archives._common import check_centre
+
+    if not path.exists() or path.stat().st_size == 0:
+        return "empty response"
+    try:
+        result = ImageResult.from_fits(path)
+    except Exception as exc:
+        return f"unreadable FITS ({type(exc).__name__})"
+    try:
+        check_centre(result, coord, size_arcsec)
+    except ArchiveUnavailableError:
+        return "cutout of the wrong position"
+    return None
+
+
 class EuclidArchive(TapArchive):
     """Shared implementation; subclasses pick a release."""
 
@@ -216,7 +238,11 @@ class EuclidArchive(TapArchive):
         coverage: Coverage | None = None,
     ) -> None:
         super().__init__(service_factory)
-        self._client = client
+        self._client = client  # injected (tests): shared by all threads
+        # astroquery clients are not thread-safe (parallel batch workers got each other's
+        # cutouts), so each thread gets its own; a login is replayed on new clients.
+        self._local = threading.local()
+        self._credentials: Credentials | None = None
         self._coverage = coverage or self._default_coverage()
 
     # Release-specific bits
@@ -248,11 +274,18 @@ class EuclidArchive(TapArchive):
 
     @property
     def client(self) -> Any:
-        if self._client is None:
+        """This thread's astroquery Euclid client (created on first use)."""
+        if self._client is not None:
+            return self._client
+        client = getattr(self._local, "client", None)
+        if client is None:
             from astroquery.esa.euclid import EuclidClass
 
-            self._client = EuclidClass(environment="PDR")
-        return self._client
+            client = EuclidClass(environment="PDR")
+            if self._credentials is not None:
+                client.login(user=self._credentials.username, password=self._credentials.password)
+            self._local.client = client
+        return client
 
     def _login(self, credentials: Credentials) -> None:
         # astroquery logs login failures instead of raising, so check the result.
@@ -264,7 +297,10 @@ class EuclidArchive(TapArchive):
                 f"`agentic-astronomer login {self.name}` in a terminal."
             )
 
+        self._credentials = credentials
+
     def _logout(self) -> None:
+        self._credentials = None
         self.client.logout()
 
     # Cutouts
@@ -360,36 +396,47 @@ class EuclidArchive(TapArchive):
         # A fresh directory per call: astroquery returns every file in the output
         # directory when the download is compressed.
         with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
-            fits_files: list[Path] = []
+            good: Path | None = None
+            problems: list[str] = []
             for attempt in range(CUTOUT_ATTEMPTS):
-                # The service sometimes fails transiently (HTTP 500 "CTYPE1 not found" on
-                # NISP stacks, Nov 2026), and astroquery then returns None: retry once.
+                # Transient failures seen in Nov 2026: HTTP 500 "CTYPE1 not found" on NISP
+                # stacks (astroquery then returns None), empty HTTP 200 bodies, and cutouts
+                # of the wrong position under concurrent requests. Validate, then retry.
                 if attempt:
                     time.sleep(CUTOUT_RETRY_WAIT_S)
                 try:
-                    files = self.client.get_cutout(
-                        file_path=server_file,
-                        instrument=instrument,
-                        id=str(tile["image_id"]),
-                        coordinate=coord.icrs,
-                        radius=(size_arcsec / 2) * u.arcsec,
-                        output_file=str(Path(tmp) / f"cutout{attempt}.fits"),
-                    )
+                    with _CUTOUT_LOCK:
+                        files = self.client.get_cutout(
+                            file_path=server_file,
+                            instrument=instrument,
+                            id=str(tile["image_id"]),
+                            coordinate=coord.icrs,
+                            radius=(size_arcsec / 2) * u.arcsec,
+                            output_file=str(Path(tmp) / f"cutout{attempt}.fits"),
+                        )
                 except Exception as exc:
                     raise ArchiveUnavailableError(
                         f"Euclid cutout service failed ({type(exc).__name__}: "
                         f"{short_message(exc)}). Try again later or check archive_status."
                     ) from exc
                 fits_files = [Path(f) for f in (files or []) if re.search(r"\.fits?$", str(f))]
-                if fits_files:
+                if not fits_files:
+                    problems.append("no file")
+                    continue
+                problem = _validate_cutout(fits_files[0], coord, size_arcsec)
+                if problem is None:
+                    good = fits_files[0]
                     break
-            if not fits_files:
+                problems.append(problem)
+            if good is None:
                 raise ArchiveUnavailableError(
-                    f"The Euclid cutout service returned no file ({CUTOUT_ATTEMPTS} attempts; "
-                    "astroquery logs the reason instead of raising). Try again later or "
+                    f"The Euclid cutout service did not return a usable cutout in "
+                    f"{CUTOUT_ATTEMPTS} attempts ({'; '.join(problems)}). Try again later or "
                     "check archive_status."
                 )
-            shutil.move(str(fits_files[0]), dest)
+            if len(problems):
+                notes.append(f"Retried after: {'; '.join(problems)}.")
+            shutil.move(str(good), dest)
         return finish_image(
             self,
             dest,
@@ -405,6 +452,7 @@ class EuclidArchive(TapArchive):
             release=self.release,
             notes=notes,
             extra={"image": {k: v for k, v in tile.items() if k != "stc_s"}},
+            expected=(coord, size_arcsec),
         )
 
 

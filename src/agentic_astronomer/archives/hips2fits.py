@@ -41,7 +41,7 @@ from agentic_astronomer.core.results import ImageResult
 
 SERVICE_URL = "https://alasky.cds.unistra.fr/hips-image-services/hips2fits"
 MIN_PIXELS, MAX_PIXELS = 16, 2048
-MAX_SIZE_ARCSEC = 3600.0
+MAX_SIZE_ARCSEC = 18000.0  # 5 degrees; output is capped at 2048 px anyway
 
 SURVEYS: dict[str, str] = {
     "DSS2-red": "CDS/P/DSS2/red",
@@ -219,6 +219,7 @@ class Hips2Fits(Archive):
             release=record.get("obs_title"),
             notes=notes,
             extra={"survey": survey_credit},
+            expected=(coord, size_arcsec),
         )
 
     @staticmethod

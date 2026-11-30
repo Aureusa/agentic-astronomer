@@ -160,6 +160,17 @@ def test_names_only_table_is_resolved(tmp_path: Path) -> None:
     assert len(result.skipped) == 1
 
 
+def test_half_a_coordinate_pair_asks_for_columns(tmp_path: Path) -> None:
+    path = write(tmp_path, "t.csv", "name,RAdeg,DEdeg\nEDFS-015,61.18,-48.43\n")
+
+    def must_not_resolve(name: str) -> ResolvedObject:
+        raise AssertionError("must not resolve names")
+
+    with pytest.raises(InvalidQueryError, match=r"no Dec column.*DEdeg"):
+        read_sources(path, resolver=must_not_resolve)
+    assert len(read_sources(path, ra_col="RAdeg", dec_col="DEdeg")) == 1
+
+
 def test_explicit_columns_and_errors(tmp_path: Path) -> None:
     path = write(tmp_path, "t.csv", "x,alpha_deg,delta_deg\na,10,20\n")
     with pytest.raises(InvalidQueryError, match="No RA/Dec columns"):
@@ -688,3 +699,70 @@ def test_target_cutouts_skips_stacks_unless_allowed(target_archives: None) -> No
     )
     assert allowed.images[0]["label"] == "fake-stacks V" + STACK_LABEL
     assert allowed.images[1]["label"] == "fake-cutouts V"
+
+
+def test_check_centre(tmp_path: Path) -> None:
+    from agentic_astronomer.archives._common import check_centre
+    from agentic_astronomer.core.errors import ArchiveUnavailableError
+
+    path = tmp_path / "c.fits"
+    write_cutout_fits(path, 61.24, -48.42, n=81)  # 8.1" at 0.1"/px
+    result = ImageResult.from_fits(path)
+    check_centre(result, SkyCoord(61.24 * u.deg, -48.42 * u.deg), 8)  # fine
+    with pytest.raises(ArchiveUnavailableError, match=r"centred .* from the requested"):
+        check_centre(result, SkyCoord(61.2416 * u.deg, -48.42 * u.deg), 8)  # ~3.8" off
+    # a truncated cutout (at an image edge) only has to contain the position
+    small = tmp_path / "edge.fits"
+    write_cutout_fits(small, 61.24, -48.42, n=41)
+    check_centre(ImageResult.from_fits(small), SkyCoord(61.2408 * u.deg, -48.42 * u.deg), 8)
+
+
+class MixedUpArchive(CutoutArchive):
+    """Returns the cutout of a position 5 arcsec away, as the shared client did."""
+
+    name = "fake-mixed"
+
+    def cutout(
+        self,
+        coord: SkyCoord,
+        size_arcsec: float,
+        *,
+        band: str | None = None,
+        out_dir: Path | None = None,
+    ) -> ImageResult:
+        path = output_path(
+            self.name, "cutout", {"ra": coord.ra.deg}, ".fits", coord=coord, out_dir=out_dir
+        )
+        write_cutout_fits(
+            path, coord.ra.deg + 5 / 3600 / np.cos(np.radians(coord.dec.deg)), coord.dec.deg, n=81
+        )
+        return finish_image(self, path, band=band, query={}, expected=(coord, size_arcsec))
+
+
+def test_batch_marks_wrong_position_as_failed(fake_archives: None, tmp_path: Path) -> None:
+    register(MixedUpArchive)
+    sources = write(tmp_path, "s.csv", "id,ra,dec\na,10,20\n")
+    summary = run_batch_cutouts(
+        BatchSpec(sources=str(sources), archive="fake-mixed", size_arcsec=8)
+    )
+    assert summary.counts == {"failed": 1}
+    assert "centred 5.0 arcsec" in summary.failures[0]
+    assert not list(summary.batch_dir.glob("*.fits"))
+
+
+def test_wait_for_job(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    job_dir = jobs.jobs_dir() / "j1"
+    job_dir.mkdir(parents=True)
+    (job_dir / "status.json").write_text(json.dumps({"job_id": "j1", "state": "running"}))
+    calls = {"n": 0}
+    real = jobs.job_status
+
+    def finishing(job_id: str, **kw: Any) -> dict[str, Any]:
+        calls["n"] += 1
+        if calls["n"] == 3:
+            (job_dir / "status.json").write_text(json.dumps({"job_id": "j1", "state": "done"}))
+        return real(job_id, **kw)
+
+    monkeypatch.setattr(jobs, "job_status", finishing)
+    assert jobs.wait_for_job("j1", 30, poll_s=0.01)["state"] == "done"
+    assert jobs.wait_for_job("j1", 0)["state"] == "done"

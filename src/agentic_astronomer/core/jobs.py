@@ -22,6 +22,7 @@ import shlex
 import signal
 import subprocess
 import sys
+import time
 import traceback
 from datetime import UTC, datetime
 from pathlib import Path
@@ -203,6 +204,24 @@ def job_status(job_id: str, *, out_dir: str | Path | None = None) -> dict[str, A
     log = job_dir / "log.txt"
     if status.get("state") == "failed" and log.exists():
         status["log_tail"] = log.read_text(errors="replace").splitlines()[-5:]
+    return status
+
+
+MAX_WAIT_S = 120.0
+
+
+def wait_for_job(
+    job_id: str, wait_s: float, *, out_dir: str | Path | None = None, poll_s: float = 2.0
+) -> dict[str, Any]:
+    """Wait up to ``wait_s`` (at most 120 s) for the job to finish, then return its status.
+
+    Lets an agent wait with one call instead of sleeping or polling in a loop.
+    """
+    deadline = time.monotonic() + max(0.0, min(float(wait_s), MAX_WAIT_S))
+    status = job_status(job_id, out_dir=out_dir)
+    while status.get("state") not in FINAL_STATES and time.monotonic() < deadline:
+        time.sleep(min(poll_s, max(0.0, deadline - time.monotonic())))
+        status = job_status(job_id, out_dir=out_dir)
     return status
 
 

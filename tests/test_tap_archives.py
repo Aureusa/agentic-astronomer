@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 from astropy import units as u
@@ -365,3 +366,54 @@ def test_q1_uses_q1_tables() -> None:
 def test_dr1_constants() -> None:
     assert DR1.mosaic_table == "dr1.mosaic_product"
     assert len(DR1.other_catalogues) == 4
+
+
+def test_euclid_client_is_per_thread(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A shared astroquery client mixed up parallel cutouts; each thread needs its own."""
+    import threading
+
+    import astroquery.esa.euclid as aq_euclid
+
+    created: list[Any] = []
+
+    class DummyClient:
+        def __init__(self, environment: str) -> None:
+            self.logins: list[str | None] = []
+            self._TapPlus__isLoggedIn = False
+            created.append(self)
+
+        def login(self, *, user: str | None = None, password: str | None = None) -> None:
+            self.logins.append(user)
+            self._TapPlus__isLoggedIn = True
+
+    monkeypatch.setattr(aq_euclid, "EuclidClass", DummyClient)
+    archive = EuclidDR1(coverage=AllSky())
+    archive.login(Credentials("bob", "pw"))
+    seen: list[Any] = []
+    workers = [threading.Thread(target=lambda: seen.append(archive.client)) for _ in range(3)]
+    for w in workers:
+        w.start()
+    for w in workers:
+        w.join()
+    assert len({id(c) for c in seen}) == 3
+    assert all(c.logins == ["bob"] for c in seen)  # login replayed on each new client
+    assert archive.client is archive.client  # same thread, same client
+
+
+@pytest.mark.parametrize(
+    ("mode", "problem"),
+    [("empty-then-ok", "empty response"), ("wrong-then-ok", "cutout of the wrong position")],
+)
+def test_euclid_cutout_validates_and_retries(mode: str, problem: str) -> None:
+    archive = euclid(cutout=mode)
+    result = archive.cutout(EDFS, 4)
+    assert len(archive.client.cutout_calls) == 2
+    assert any(problem in n for n in result.notes)
+    assert result.wcs_center == pytest.approx((61.24, -48.42), abs=1e-5)
+
+
+def test_euclid_cutout_never_returns_the_wrong_position() -> None:
+    archive = euclid(cutout="always-wrong")
+    with pytest.raises(ArchiveUnavailableError, match="wrong position"):
+        archive.cutout(EDFS, 4)
+    assert len(archive.client.cutout_calls) == 3

@@ -110,3 +110,15 @@ def test_live_resolve_m31() -> None:
     assert result.source in {"SIMBAD", "NED"}  # NED answers when SIMBAD is down
     assert result.ra_deg == pytest.approx(10.6847, abs=0.01)
     assert result.dec_deg == pytest.approx(41.2690, abs=0.01)
+
+
+@pytest.mark.parametrize(
+    "name", ["Euclid Deep Field South", "EDF-S", "edfs", " euclid deep field south "]
+)
+def test_euclid_fields_resolve_without_services(name: str) -> None:
+    def no_service(n: str) -> ResolvedObject:
+        raise AssertionError("must not query a service")
+
+    result = resolve_name(name, resolvers=[("SIMBAD", no_service)], use_cache=False)
+    assert result.ra_deg == pytest.approx(61.241)
+    assert result.source == "built-in field list"

@@ -85,6 +85,15 @@ class FakeEuclidClient:
             raise ConnectionError("cutout service down")
         out = Path(kwargs["output_file"])
         coord = kwargs["coordinate"]
+        first = len(self.cutout_calls) == 1
+        if self.cutout_mode == "empty-then-ok" and first:
+            out.write_bytes(b"")  # HTTP 200 with an empty body
+            return [str(out)]
+        if self.cutout_mode in ("wrong-then-ok", "always-wrong") and (
+            first or self.cutout_mode == "always-wrong"
+        ):
+            write_cutout_fits(out, coord.ra.deg + 0.003, coord.dec.deg)  # another position
+            return [str(out)]
         write_cutout_fits(out, coord.ra.deg, coord.dec.deg)
         files = [str(out)]
         if self.cutout_mode == "extra-files":
