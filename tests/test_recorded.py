@@ -78,3 +78,44 @@ def test_live_euclid_q1() -> None:
     q1 = get_archive("euclid-q1")
     assert q1.check_coverage(EDFS).covered is True
     assert q1.cone_search(EDFS, 10, max_rows=5).n_rows > 0
+
+
+@pytest.mark.vcr
+def test_vizier_cone_recorded() -> None:
+    from agentic_astronomer.archives.vizier import VizieR
+
+    archive = VizieR()
+    archive._coverages["I/355/gaiadr3"] = AllSky()
+    result = archive.cone_search(M31, 10, table="I/355/gaiadr3", max_rows=5)
+    assert result.n_rows > 0
+    assert result.columns[0] == "_r"
+
+
+@pytest.mark.vcr
+def test_hips2fits_cutout_recorded() -> None:
+    from agentic_astronomer.archives.hips2fits import Hips2Fits
+
+    result = Hips2Fits().cutout(M31, 20, band="DSS2-red")
+    assert result.shape == (25, 25)
+    assert result.wcs_center == pytest.approx((10.6847, 41.269), abs=1e-3)
+
+
+@pytest.mark.remote
+def test_live_vizier_and_hips2fits() -> None:
+    assert get_archive("vizier").cone_search(M31, 10, table="I/355/gaiadr3").n_rows > 0
+    assert get_archive("hips2fits").cutout(M31, 30, band="2MASS-K").shape[0] > 0
+
+
+@pytest.mark.remote
+def test_live_mast() -> None:
+    mast = get_archive("mast")
+    found = mast.search_products(M31, 5, filters={"obs_collection": "HST"}, max_rows=5)
+    assert found.n_rows > 0
+    assert mast.cutout(M31, 2, band="HST:F814W").shape == (50, 50)
+
+
+@pytest.mark.remote
+def test_live_simbad() -> None:
+    result = get_archive("simbad").cone_search(M31, 60, max_rows=5)
+    assert result.n_rows > 0
+    assert "main_id" in result.columns

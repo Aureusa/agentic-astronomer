@@ -220,3 +220,37 @@ def _wcs_center_and_scale(
     if center[0] is None or center[1] is None:
         return None, scale
     return (center[0], center[1]), scale
+
+
+@dataclass(frozen=True)
+class DownloadResult:
+    """One or more downloaded product files."""
+
+    files: tuple[Path, ...]
+    total_mb: float
+    product_id: str
+    archive: str | None = None
+    provenance_path: Path | None = None
+    notes: tuple[str, ...] = ()
+
+    @property
+    def path(self) -> Path:
+        """The first (often only) file."""
+        return self.files[0]
+
+    def summary(self) -> dict[str, Any]:
+        shown = [str(f) for f in self.files[:20]]
+        out: dict[str, Any] = {
+            "product_id": self.product_id,
+            "n_files": len(self.files),
+            "files": shown
+            + ([f"... (+{len(self.files) - 20} more)"] if len(self.files) > 20 else []),
+            "total_mb": round(self.total_mb, 3),
+        }
+        if self.archive:
+            out["archive"] = self.archive
+        if self.provenance_path:
+            out["provenance"] = str(self.provenance_path)
+        if self.notes:
+            out["notes"] = list(self.notes)
+        return out

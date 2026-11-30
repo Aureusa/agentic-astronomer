@@ -27,7 +27,7 @@ from agentic_astronomer.core.provenance import (
     write_provenance,
 )
 from agentic_astronomer.core.resolve import ResolvedObject, resolve_name
-from agentic_astronomer.core.results import ImageResult, TableResult, image_stats
+from agentic_astronomer.core.results import DownloadResult, ImageResult, TableResult, image_stats
 
 __all__ = [
     "AgenticAstronomerError",
@@ -42,6 +42,7 @@ __all__ = [
     "CredentialStore",
     "Credentials",
     "DecRange",
+    "DownloadResult",
     "ImageResult",
     "InvalidCoordinateError",
     "MOCCoverage",

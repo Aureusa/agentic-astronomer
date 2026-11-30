@@ -1,0 +1,377 @@
+interactions:
+- request:
+    body: '-source=I/355/gaiadr3
+
+      -out.max=6
+
+      -out=*
+
+      -out.add=_r
+
+      -sort=_r
+
+      -c=10.68471154+41.26900146
+
+      -c.rs=10.0
+
+      -out.meta=huUD
+
+      -out.form=mini
+
+      -oc.form=d'
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '139'
+      User-Agent:
+      - astroquery/0.4.11 Python/3.12.3 (Linux) python-requests/2.34.2
+    method: POST
+    uri: https://vizier.cds.unistra.fr/viz-bin/votable
+  response:
+    body:
+      string: "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n
+        \ <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n
+        \ <meta name=\"robots\" content=\"noindex, nofollow\">\n  <meta name=\"theme-color\"
+        content=\"#f8fafc\">\n  <title>Page unavailable \u2014 CDS</title>\n  <style>\n
+        \   :root {\n      color-scheme: light;\n      font-family: -apple-system,
+        BlinkMacSystemFont, \"Segoe UI\", Roboto, Helvetica, Arial, sans-serif;\n
+        \     font-synthesis: none;\n    }\n    * { box-sizing: border-box; }\n    body
+        {\n      min-height: 100vh;\n      min-height: 100dvh;\n      margin: 0;\n
+        \     display: flex;\n      flex-direction: column;\n      background: #f8fafc;\n
+        \     color: #172b45;\n    }\n    .topline {\n      height: 5px;\n      background:
+        linear-gradient(90deg, #1c4e83, #3c9db6);\n    }\n    .site-header {\n      padding:
+        34px clamp(24px, 7vw, 110px);\n      letter-spacing: .16em;\n      text-transform:
+        uppercase;\n      font-size: 12px;\n      font-weight: 700;\n      color:
+        #54718f;\n    }\n    main {\n      width: min(1180px, 100%);\n      margin:
+        auto;\n      padding: 48px clamp(24px, 7vw, 110px) 90px;\n      display: grid;\n
+        \     grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr);\n      align-items:
+        center;\n      gap: clamp(40px, 7vw, 110px);\n    }\n    .status {\n      color:
+        #2a7898;\n      font-size: 13px;\n      text-transform: uppercase;\n      letter-spacing:
+        .16em;\n      font-weight: 700;\n      margin: 0 0 18px;\n    }\n    .status::before
+        {\n      content: \"\";\n      display: inline-block;\n      width: 8px;\n
+        \     height: 8px;\n      margin-right: 12px;\n      border-radius: 50%;\n
+        \     background: #3d9bb0;\n      vertical-align: 1px;\n    }\n    .error-code
+        {\n      font-size: clamp(100px, 15vw, 190px);\n      font-weight: 750;\n
+        \     line-height: .9;\n      letter-spacing: -.075em;\n      margin: 0 0
+        31px;\n      color: #dce6ee;\n    }\n    h1 {\n      font-size: clamp(29px,
+        3.4vw, 45px);\n      font-weight: 650;\n      letter-spacing: -.038em;\n      line-height:
+        1.14;\n      margin: 0 0 22px;\n      max-width: 570px;\n    }\n    .description
+        {\n      color: #5a6d80;\n      font-size: clamp(16px, 1.5vw, 19px);\n      line-height:
+        1.7;\n      max-width: 530px;\n      margin: 0;\n    }\n    a {\n      color:
+        #176f9e;\n      font-weight: 650;\n      text-decoration: underline;\n      text-decoration-thickness:
+        1px;\n      text-underline-offset: 4px;\n    }\n    a:hover { color: #124a6d;
+        }\n    a:focus-visible { outline: 3px solid #2b84b1; outline-offset: 5px;
+        border-radius: 2px; }\n    .logo-area {\n      position: relative;\n      min-height:
+        320px;\n      display: flex;\n      align-items: center;\n      justify-content:
+        center;\n      isolation: isolate;\n    }\n    .logo-area img {\n      display:
+        block;\n      max-width: min(85%, 320px);\n      max-height: 260px;\n      width:
+        auto;\n      height: auto;\n      object-fit: contain;\n    }\n    footer
+        {\n      border-top: 1px solid #e3ebf1;\n      margin: 0 clamp(24px, 7vw,
+        110px);\n      padding: 22px 0 26px;\n      color: #8293a3;\n      font-size:
+        12px;\n      letter-spacing: .03em;\n    }\n    @media (max-width: 740px)
+        {\n      .site-header { padding-top: 24px; padding-bottom: 10px; }\n      main
+        { padding-top: 42px; padding-bottom: 65px; grid-template-columns: 1fr; gap:
+        30px; }\n      .error-code { margin-bottom: 27px; }\n      .logo-area { min-height:
+        210px; max-width: 290px; width: 100%; margin: 0 auto; }\n      .logo-area
+        img { max-height: 160px; max-width: 75%; }\n    }\n  </style>\n</head>\n<body>\n
+        \ <div class=\"topline\" aria-hidden=\"true\"></div>\n  <header class=\"site-header\">CDS
+        \xB7 Strasbourg astronomical Data Center</header>\n  <main>\n    <section
+        aria-labelledby=\"page-title\">\n      <p class=\"error-code\" aria-hidden=\"true\">404</p>\n
+        \     <h1 id=\"page-title\">This page is currently unavailable.</h1>\n      <p
+        class=\"description\">For information on how to access CDS services, <br>please
+        <a href=\"https://cds.unistra.fr/\">visit this page</a>.</p>\n    </section>\n
+        \   <div class=\"logo-area\">\n      <img src=\"https://cds.unistra.fr/cds_full.png\"
+        alt=\"CDS \u2014 Strasbourg astronomical Data Center\" width=\"320\" height=\"260\">\n
+        \   </div>\n  </main>\n  <footer>Centre de Donn\xE9es astronomiques de Strasbourg
+        - Questions? <a href=\"mailto:cds-question@unistra.fr\">Contact our support
+        team</a> </footer>\n</body>\n</html>\n\n"
+    headers:
+      Accept-Ranges:
+      - bytes
+      Connection:
+      - Keep-Alive
+      Content-Length:
+      - '4245'
+      Content-Type:
+      - text/html
+      Date:
+      - Mon, 30 Nov 2026 16:20:05 GMT
+      ETag:
+      - '"1095-65feda028c69e"'
+      Keep-Alive:
+      - timeout=5, max=100
+      Last-Modified:
+      - Tue, 10 Nov 2026 15:20:59 GMT
+      Server:
+      - Apache/2.4.71 (Debian)
+    status:
+      code: 404
+      message: Not Found
+- request:
+    body: '-source=I/355/gaiadr3
+
+      -out.max=6
+
+      -out=*
+
+      -out.add=_r
+
+      -sort=_r
+
+      -c=10.68471154+41.26900146
+
+      -c.rs=10.0
+
+      -out.meta=huUD
+
+      -out.form=mini
+
+      -oc.form=d'
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '139'
+      User-Agent:
+      - astroquery/0.4.11 Python/3.12.3 (Linux) python-requests/2.34.2
+    method: POST
+    uri: https://vizier.cfa.harvard.edu/viz-bin/votable
+  response:
+    body:
+      string: "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<VOTABLE version=\"1.4\"
+        xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n  xmlns=\"http://www.ivoa.net/xml/VOTable/v1.3\"\n
+        \ xsi:schemaLocation=\"http://www.ivoa.net/xml/VOTable/v1.3 http://www.ivoa.net/xml/VOTable/v1.3\">\n
+        <DESCRIPTION>\n   VizieR Astronomical Server vizier.cfa.harvard.edu\n    Date:
+        2026-11-30T16:20:05 [V7.6.1]\n   Explanations and Statistics of UCDs:\t\t\tSee
+        LINK below\n   In case of problem, please report to:\tcds-question@unistra.fr\n
+        </DESCRIPTION>\n<!-- VOTable description at http://www.ivoa.net/Documents/latest/VOT.html
+        -->\n<INFO name=\"service_protocol\" value=\"ASU\">  IVOID of the protocol
+        through which the data was retrieved</INFO>\n<INFO name=\"request_date\" value=\"2026-11-30T16:20:05\">
+        \ Query execution date</INFO>\n<INFO name=\"request\" value=\"https://vizier.cfa.harvard.edu/viz-bin/votable?-oc.form=d&amp;-source=I/355/gaiadr3&amp;-out.max=6&amp;-out=*&amp;-out.add=_r&amp;-sort=_r&amp;-c=10.68471154+41.26900146&amp;-c.rs=10.0&amp;\">
+        \ Full request URL (POST)</INFO>\n<INFO name=\"contact\" value=\"cds-question@unistra.fr\">
+        \ Email or URL to contact publisher</INFO>\n<INFO name=\"server_software\"
+        value=\"VizieR/7.6.1\">  Software version</INFO>\n<INFO name=\"publisher\"
+        value=\"CDS\">  Data centre that produced the VOTable</INFO>\n<INFO name=\"header_format\"
+        value=\"mini\"/>\n<INFO name=\"header_format\" value=\"mini\"/>\n\n<RESOURCE
+        ID=\"yCat_1355\" name=\"I/355\" type=\"results\">\n  <DESCRIPTION>Gaia DR3
+        Part 1. Main source (Gaia Collaboration, 2022)</DESCRIPTION>  <INFO name=\"ivoid\"
+        value=\"ivo://cds.vizier/i/355\">    IVOID of underlying data collection  </INFO>\n
+        \ <INFO name=\"data_ivoid\" value=\"ivo://cds.vizier/i/355\">    IVOID of
+        underlying data collection  </INFO>\n  <INFO name=\"creator\" value=\"Gaia
+        collaboration\">    First author or institution  </INFO>\n  <INFO name=\"cites\"
+        value=\"bibcode:2022yCat.1355....0G\">    Bibcode of the dataset  </INFO>\n
+        \ <INFO name=\"journal\" value=\"yCat\">    Journal name  </INFO>\n  <INFO
+        name=\"original_date\" value=\"2022\">    Year of the article publication
+        \ </INFO>\n  <INFO name=\"reference_url\" value=\"https://cdsarc.cds.unistra.fr/viz-bin/cat/I/355\">
+        \   Dataset landing page  </INFO>\n  <INFO name=\"citation\" value=\"doi:10.26093/cds/vizier.1355\">
+        \   Dataset identifier that can be used for citation  </INFO>\n  <INFO name=\"publication_date\"
+        value=\"2024-12-12\">    Date of first publication in the data centre  </INFO>\n
+        \ <INFO name=\"rights_uri\" value=\"https://cds.unistra.fr/vizier-org/licences_vizier.html\">
+        \   Licence URI  </INFO>\n\n  <COOSYS ID=\"H_2016.000\" system=\"ICRS\" epoch=\"2016.000\"/>\n
+        \ <TABLE ID=\"I_355_gaiadr3\" name=\"I/355/gaiadr3\">\n    <DESCRIPTION>Gaia
+        DR3 source catalog (1811709771 sources)</DESCRIPTION>\n<!-- Gaia data release
+        3 (Gaia DR3). (\\originalcolumnnames)\\vizContent{timeSerie}\\vizContent{spectrum}
+        -->\n\n    <!-- RowName: -c=${$poseq}&-c.rs=0.004 -->\n    <!-- Definitions
+        of GROUPs and FIELDs -->\n    <FIELD name=\"_r\" ucd=\"POS_ANG_DIST_GENERAL\"
+        datatype=\"double\" width=\"6\" precision=\"3\">\n      <DESCRIPTION>Distance
+        from center (010.68471154000+41.26900146000)[ICRS], at Epoch=J2016.0</DESCRIPTION>\n
+        \   </FIELD>\n    <FIELD name=\"RA_ICRS\" ucd=\"POS_EQ_RA_MAIN\" ref=\"H_2016.000\"
+        datatype=\"double\" width=\"15\" precision=\"11\" unit=\"deg\">\n      <DESCRIPTION>Right
+        ascension (ICRS) at Ep=2016.0 (ra)</DESCRIPTION>\n    </FIELD>\n    <FIELD
+        name=\"DE_ICRS\" ucd=\"POS_EQ_DEC_MAIN\" ref=\"H_2016.000\" datatype=\"double\"
+        width=\"15\" precision=\"11\" unit=\"deg\">\n      <DESCRIPTION>Declination
+        (ICRS) at Ep=2016.0 (dec)</DESCRIPTION>\n    </FIELD>\n    <FIELD name=\"Source\"
+        ucd=\"ID_MAIN\" datatype=\"long\" width=\"19\">\n      <DESCRIPTION>Unique
+        source identifier (unique within a particular Data Release) (source_id)</DESCRIPTION>\n
+        \   </FIELD>\n    <FIELD name=\"e_RA_ICRS\" ucd=\"ERROR\" datatype=\"double\"
+        width=\"7\" precision=\"4\" unit=\"mas\">\n      <DESCRIPTION>Standard error
+        of right ascension (ra_error)</DESCRIPTION>\n    </FIELD>\n    <FIELD name=\"e_DE_ICRS\"
+        ucd=\"ERROR\" datatype=\"double\" width=\"7\" precision=\"4\" unit=\"mas\">\n
+        \     <DESCRIPTION>Standard error of declination (dec_error)</DESCRIPTION>\n
+        \   </FIELD>\n    <FIELD name=\"Plx\" ucd=\"POS_PARLX_TRIG\" datatype=\"double\"
+        width=\"9\" precision=\"4\" unit=\"mas\">\n      <DESCRIPTION>? Parallax (parallax)</DESCRIPTION>\n
+        \     <VALUES null=\"NaN\" />\n    </FIELD>\n    <FIELD name=\"e_Plx\" ucd=\"ERROR\"
+        datatype=\"float\" width=\"7\" precision=\"4\" unit=\"mas\">\n      <DESCRIPTION>?
+        Standard error of parallax (parallax_error)</DESCRIPTION>\n      <VALUES null=\"NaN\"
+        />\n    </FIELD>\n    <FIELD name=\"PM\" ucd=\"POS_EQ_PM\" datatype=\"double\"
+        width=\"9\" precision=\"3\" unit=\"mas/yr\">\n      <DESCRIPTION>? Total proper
+        motion (pm)</DESCRIPTION>\n      <VALUES null=\"NaN\" />\n    </FIELD>\n    <FIELD
+        name=\"pmRA\" ucd=\"POS_EQ_PMRA\" ref=\"H_2016.000\" datatype=\"double\" width=\"9\"
+        precision=\"3\" unit=\"mas/yr\">\n      <DESCRIPTION>? Proper motion in right
+        ascension direction, pmRA*cosDE (pmra)</DESCRIPTION>\n      <VALUES null=\"NaN\"
+        />\n    </FIELD>\n    <FIELD name=\"e_pmRA\" ucd=\"ERROR\" datatype=\"float\"
+        width=\"6\" precision=\"3\" unit=\"mas/yr\">\n      <DESCRIPTION>? Standard
+        error of proper motion in right ascension direction (pmra_error)</DESCRIPTION>\n
+        \     <VALUES null=\"NaN\" />\n    </FIELD>\n    <FIELD name=\"pmDE\" ucd=\"POS_EQ_PMDEC\"
+        ref=\"H_2016.000\" datatype=\"double\" width=\"9\" precision=\"3\" unit=\"mas/yr\">\n
+        \     <DESCRIPTION>? Proper motion in declination direction (pmdec)</DESCRIPTION>\n
+        \     <VALUES null=\"NaN\" />\n    </FIELD>\n    <FIELD name=\"e_pmDE\" ucd=\"ERROR\"
+        datatype=\"float\" width=\"6\" precision=\"3\" unit=\"mas/yr\">\n      <DESCRIPTION>?
+        Standard error of proper motion in declination direction (pmdec_error)</DESCRIPTION>\n
+        \     <VALUES null=\"NaN\" />\n    </FIELD>\n    <FIELD name=\"RUWE\" ucd=\"ERROR\"
+        datatype=\"double\" width=\"7\" precision=\"3\">\n      <DESCRIPTION>? Renormalised
+        unit weight error (ruwe)</DESCRIPTION>\n      <VALUES null=\"NaN\" />\n    </FIELD>\n
+        \   <FIELD name=\"FG\" ucd=\"PHOT_FLUX_OPTICAL\" datatype=\"double\" width=\"16\"
+        precision=\"5\">\n      <DESCRIPTION>? G-band mean flux (phot_g_mean_flux)</DESCRIPTION>\n
+        \     <VALUES null=\"NaN\" />\n    </FIELD>\n    <FIELD name=\"e_FG\" ucd=\"ERROR\"
+        datatype=\"float\" width=\"11\" precision=\"E4\">\n      <DESCRIPTION>? Error
+        on G-band mean flux (phot_g_mean_flux_error)</DESCRIPTION>\n      <VALUES
+        null=\"NaN\" />\n    </FIELD>\n    <FIELD name=\"Gmag\" ucd=\"PHOT_MAG_OPTICAL\"
+        datatype=\"double\" width=\"9\" precision=\"6\" unit=\"mag\">\n      <DESCRIPTION>?
+        G-band mean magnitude (phot_g_mean_mag)</DESCRIPTION>\n      <VALUES null=\"NaN\"
+        />\n    </FIELD>\n    <FIELD name=\"FBP\" ucd=\"PHOT_FLUX_B\" datatype=\"float\"
+        width=\"11\" precision=\"E4\">\n      <DESCRIPTION>? Integrated BP mean flux
+        (phot_bp_mean_flux)</DESCRIPTION>\n      <VALUES null=\"NaN\" />\n    </FIELD>\n
+        \   <FIELD name=\"e_FBP\" ucd=\"ERROR\" datatype=\"float\" width=\"11\" precision=\"E4\">\n
+        \     <DESCRIPTION>? Error on the integrated BP mean flux (phot_bp_mean_flux_error)</DESCRIPTION>\n
+        \     <VALUES null=\"NaN\" />\n    </FIELD>\n    <FIELD name=\"BPmag\" ucd=\"PHOT_MAG_B\"
+        datatype=\"double\" width=\"9\" precision=\"6\" unit=\"mag\">\n      <DESCRIPTION>?
+        Integrated BP mean magnitude (phot_bp_mean_mag)</DESCRIPTION>\n      <VALUES
+        null=\"NaN\" />\n    </FIELD>\n    <FIELD name=\"FRP\" ucd=\"PHOT_FLUX_R\"
+        datatype=\"float\" width=\"11\" precision=\"E4\">\n      <DESCRIPTION>? Integrated
+        RP mean flux (phot_rp_mean_flux)</DESCRIPTION>\n      <VALUES null=\"NaN\"
+        />\n    </FIELD>\n    <FIELD name=\"e_FRP\" ucd=\"ERROR\" datatype=\"float\"
+        width=\"11\" precision=\"E4\">\n      <DESCRIPTION>? Error on the integrated
+        RP mean flux (phot_rp_mean_flux_error)</DESCRIPTION>\n      <VALUES null=\"NaN\"
+        />\n    </FIELD>\n    <FIELD name=\"RPmag\" ucd=\"PHOT_MAG_R\" datatype=\"double\"
+        width=\"9\" precision=\"6\" unit=\"mag\">\n      <DESCRIPTION>? Integrated
+        RP mean magnitude (phot_rp_mean_mag)</DESCRIPTION>\n      <VALUES null=\"NaN\"
+        />\n    </FIELD>\n    <FIELD name=\"BP-RP\" ucd=\"PHOT_CI_B-R\" datatype=\"double\"
+        width=\"9\" precision=\"6\" unit=\"mag\">\n      <DESCRIPTION>? BP-RP colour
+        (bp_rp)</DESCRIPTION>\n      <VALUES null=\"NaN\" />\n    </FIELD>\n    <FIELD
+        name=\"RV\" ucd=\"VELOC_BARYCENTER\" datatype=\"double\" width=\"7\" precision=\"2\"
+        unit=\"km/s\">\n      <DESCRIPTION>? Radial velocity (radial_velocity)</DESCRIPTION>\n
+        \     <VALUES null=\"NaN\" />\n    </FIELD>\n    <FIELD name=\"e_RV\" ucd=\"ERROR\"
+        datatype=\"float\" width=\"5\" precision=\"2\" unit=\"km/s\">\n      <DESCRIPTION>?
+        Radial velocity error (radial_velocity_error)</DESCRIPTION>\n      <VALUES
+        null=\"NaN\" />\n    </FIELD>\n    <FIELD name=\"Vbroad\" ucd=\"SPECT_LINE_BROADENING\"
+        datatype=\"double\" width=\"8\" precision=\"4\" unit=\"km/s\">\n      <DESCRIPTION>?
+        Spectral line broadening parameter (vbroad)</DESCRIPTION>\n      <VALUES null=\"NaN\"
+        />\n    </FIELD>\n    <FIELD name=\"GRVSmag\" ucd=\"PHOT_MAG_OPTICAL\" datatype=\"double\"
+        width=\"9\" precision=\"6\" unit=\"mag\">\n      <DESCRIPTION>? Integrated
+        Grvs magnitude (grvs_mag)</DESCRIPTION>\n      <VALUES null=\"NaN\" />\n    </FIELD>\n
+        \   <FIELD name=\"QSO\" ucd=\"CODE_MISC\" datatype=\"unsignedByte\" width=\"1\">\n
+        \     <DESCRIPTION>[0/1] Flag indicating the availability of additional information
+        in the QSO candidates table (in_qso_candidates)</DESCRIPTION>\n    </FIELD>\n
+        \   <FIELD name=\"Gal\" ucd=\"CODE_MISC\" datatype=\"unsignedByte\" width=\"1\">\n
+        \     <DESCRIPTION>[0/1] Flag indicating the availability of additional information
+        in the galaxy candidates table (in_galaxy_candidates)</DESCRIPTION>\n    </FIELD>\n
+        \   <FIELD name=\"NSS\" ucd=\"CODE_MISC\" datatype=\"unsignedByte\" width=\"1\">\n
+        \     <DESCRIPTION>[0/7] Flag indicating the availability of additional information
+        in the various Non-Single Star tables (non_single_star)</DESCRIPTION>\n    </FIELD>\n
+        \   <FIELD name=\"XPcont\" ucd=\"CODE_MISC\" datatype=\"unsignedByte\" width=\"1\">\n
+        \     <DESCRIPTION>[0/1] Flag indicating the availability of mean BP/RP spectrum
+        in continuous representation for this source (has_xp_continuous)</DESCRIPTION>\n
+        \   </FIELD>\n    <FIELD name=\"XPsamp\" ucd=\"CODE_MISC\" datatype=\"unsignedByte\"
+        width=\"1\">\n      <DESCRIPTION>[0/1] Flag indicating the availability of
+        mean BP/RP spectrum in sampled form for this source (has_xp_sampled)</DESCRIPTION>\n
+        \   </FIELD>\n    <FIELD name=\"RVS\" ucd=\"CODE_MISC\" datatype=\"unsignedByte\"
+        width=\"1\">\n      <DESCRIPTION>[0/1] Flag indicating the availability of
+        mean RVS spectrum for this source (has_rvs)</DESCRIPTION>\n    </FIELD>\n
+        \   <FIELD name=\"EpochPh\" ucd=\"CODE_MISC\" datatype=\"unsignedByte\" width=\"1\">\n
+        \     <DESCRIPTION>[0/1] Flag indicating the availability of epoch photometry
+        for this source (has_epoch_photometry)</DESCRIPTION>\n    </FIELD>\n    <FIELD
+        name=\"EpochRV\" ucd=\"CODE_MISC\" datatype=\"unsignedByte\" width=\"1\">\n
+        \     <DESCRIPTION>[0/1] Flag indicating the availability of epoch radial
+        velocity for this source (has_epoch_rv)</DESCRIPTION>\n    </FIELD>\n    <FIELD
+        name=\"MCMCGSP\" ucd=\"CODE_MISC\" datatype=\"unsignedByte\" width=\"1\">\n
+        \     <DESCRIPTION>[0/1] Flag indicating the availability of GSP-Phot MCMC
+        samples for this source (has_mcmc_gspphot)</DESCRIPTION>\n    </FIELD>\n    <FIELD
+        name=\"MCMCMSC\" ucd=\"CODE_MISC\" datatype=\"unsignedByte\" width=\"1\">\n
+        \     <DESCRIPTION>[0/1] Flag indicating the availability of MSC MCMC samples
+        for this source (has_mcmc_msc)</DESCRIPTION>\n    </FIELD>\n    <FIELD name=\"And\"
+        ucd=\"CODE_MISC\" datatype=\"unsignedByte\" width=\"1\">\n      <DESCRIPTION>[0/1]
+        Flag indicating that the source is present in the Gaia Andromeda Photometric
+        Survey (GAPS) (in_andromeda_survey)</DESCRIPTION>\n    </FIELD>\n    <FIELD
+        name=\"Teff\" ucd=\"PHYS_TEMP_EFFEC\" datatype=\"double\" width=\"7\" precision=\"1\"
+        unit=\"K\">\n      <DESCRIPTION>? Effective temperature from GSP-Phot Aeneas
+        best library using BP/RP spectra (teff_gspphot)</DESCRIPTION>\n      <VALUES
+        null=\"NaN\" />\n    </FIELD>\n    <FIELD name=\"logg\" ucd=\"PHYS_GRAVITY_SURFACE\"
+        datatype=\"double\" width=\"7\" precision=\"4\" unit=\"log(cm.s**-2)\">\n
+        \     <DESCRIPTION>? Surface gravity from GSP-Phot Aeneas best library using
+        BP/RP spectra (logg_gspphot)</DESCRIPTION>\n      <VALUES null=\"NaN\" />\n
+        \   </FIELD>\n    <FIELD name=\"[Fe/H]\" ucd=\"PHYS_ABUND_FE/H\" datatype=\"double\"
+        width=\"7\" precision=\"4\">\n      <DESCRIPTION>? Iron abundance from GSP-Phot
+        Aeneas best library using BP/RP spectra (mh_gspphot)</DESCRIPTION>\n      <VALUES
+        null=\"NaN\" />\n    </FIELD>\n    <FIELD name=\"Dist\" ucd=\"PHYS_DISTANCE_TRUE\"
+        datatype=\"double\" width=\"10\" precision=\"4\" unit=\"pc\">\n      <DESCRIPTION>?
+        Distance from GSP-Phot Aeneas best library using BP/RP spectra (distance_gspphot)</DESCRIPTION>\n
+        \     <VALUES null=\"NaN\" />\n    </FIELD>\n    <FIELD name=\"A0\" ucd=\"PHOT_EXTINCTION_TOTAL\"
+        datatype=\"double\" width=\"7\" precision=\"4\" unit=\"mag\">\n      <DESCRIPTION>?
+        Monochromatic extinction A_0 at 547.7nm from GSP-Phot Aeneas best library
+        using BP/RP spectra (azero_gspphot)</DESCRIPTION>\n      <VALUES null=\"NaN\"
+        />\n    </FIELD>\n    <FIELD name=\"HIP\" ucd=\"ID_NUMBER\" datatype=\"int\"
+        width=\"6\">\n      <DESCRIPTION>? HIP cross-id number, van Leeuwen, Cat.
+        I/311 (hip_original_ext_source_id)</DESCRIPTION>\n      <VALUES null=\"-2147483648\"
+        />\n    </FIELD>\n    <FIELD name=\"PS1\" ucd=\"ID_CROSSID\" datatype=\"long\"
+        width=\"18\">\n      <DESCRIPTION>? PS1 cross-id name, Chambers et al., Cat.
+        II/349 (ps1_original_ext_source_id)</DESCRIPTION>\n      <VALUES null=\"-9223372036854775808\"
+        />\n    </FIELD>\n    <FIELD name=\"SDSS13\" ucd=\"ID_CROSSID\" datatype=\"long\"
+        width=\"19\">\n      <DESCRIPTION>? SDSS name, Albareti et al., 2017ApJS..233...25A
+        (sdss13_ext_source_id)</DESCRIPTION>\n      <VALUES null=\"-9223372036854775808\"
+        />\n    </FIELD>\n    <FIELD name=\"SKYM2\" ucd=\"ID_CROSSID\" datatype=\"int\"
+        width=\"9\">\n      <DESCRIPTION>? SkyMapperDR2 cross-id name, Onken et al.,
+        2019PASA...36...33O (skym2_original_ext_source_id)</DESCRIPTION>\n      <VALUES
+        null=\"-2147483648\" />\n    </FIELD>\n    <FIELD name=\"TYC2\" ucd=\"ID_CROSSID\"
+        datatype=\"char\" arraysize=\"12*\">\n      <DESCRIPTION>Tycho-2 cross-id
+        name, Hog et al., Cat. I/259 (tyc2_original_ext_source_id)</DESCRIPTION>\n
+        \   </FIELD>\n    <FIELD name=\"URAT1\" ucd=\"ID_CROSSID\" datatype=\"char\"
+        arraysize=\"15*\">\n      <DESCRIPTION>URAT1 name, Zacharias et al., Cat.
+        I/329 (urat1_original_ext_source_id)</DESCRIPTION>\n    </FIELD>\n    <FIELD
+        name=\"AllWISE\" ucd=\"ID_CROSSID\" datatype=\"char\" arraysize=\"19*\">\n
+        \     <DESCRIPTION>ALLWISE cross-id name, Cutri et al., Cat. II/328 (allwise_original_ext_source_id)</DESCRIPTION>\n
+        \   </FIELD>\n    <FIELD name=\"APASS9\" ucd=\"ID_CROSSID\" datatype=\"int\"
+        width=\"8\">\n      <DESCRIPTION>? APASS9 identification, Henden et al., Cat.
+        II/336 (apass9_original_ext_source_id)</DESCRIPTION>\n      <VALUES null=\"-2147483648\"
+        />\n    </FIELD>\n    <FIELD name=\"GSC23\" ucd=\"ID_CROSSID\" datatype=\"char\"
+        arraysize=\"10*\">\n      <DESCRIPTION>GSC2.3 cross-id name, Lasker et al.,
+        Cat. I/305 (gsc23_original_ext_source_id)</DESCRIPTION>\n    </FIELD>\n    <FIELD
+        name=\"RAVE5\" ucd=\"ID_CROSSID\" datatype=\"char\" arraysize=\"16*\">\n      <DESCRIPTION>RAVE
+        DR5 cross-id name, Kunder et al., Cat. III/279 (rave5_original_ext_source_id)</DESCRIPTION>\n
+        \   </FIELD>\n    <FIELD name=\"2MASS\" ucd=\"ID_CROSSID\" datatype=\"char\"
+        arraysize=\"17*\">\n      <DESCRIPTION>2MASS cross-id name, Cutri et al.,
+        Cat. II/246 (twomass_original_ext_source_id)</DESCRIPTION>\n    </FIELD>\n
+        \   <FIELD name=\"RAVE6\" ucd=\"ID_CROSSID\" datatype=\"char\" arraysize=\"21*\">\n
+        \     <DESCRIPTION>RAVE DR6 cross-id name, Steinmetz et al., Cat. III/283
+        (rave6_original_ext_source_id)</DESCRIPTION>\n    </FIELD>\n    <FIELD name=\"RAJ2000\"
+        ucd=\"POS_EQ_RA_OTHER\" datatype=\"double\" width=\"15\" precision=\"11\"
+        unit=\"deg\">\n      <DESCRIPTION>Barycentric right ascension (ICRS) at Ep=2000.0
+        (added by CDS) (ra2000)</DESCRIPTION>\n    </FIELD>\n    <FIELD name=\"DEJ2000\"
+        ucd=\"POS_EQ_DEC_OTHER\" datatype=\"double\" width=\"15\" precision=\"11\"
+        unit=\"deg\">\n      <DESCRIPTION>Barycentric declination (ICRS) at Ep=2000.0
+        (added by CDS) (dec2000)</DESCRIPTION>\n    </FIELD>\n<DATA><TABLEDATA>\n<TR><TD>7.921</TD><TD>010.68411202626</TD><TD>+41.26684786284</TD><TD>381266999950756352</TD><TD>93.7136</TD><TD>5.8371</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>175.65839</TD><TD>9.9167e+00</TD><TD>20.075695</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>1</TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>1</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>00424420+4116009</TD><TD></TD><TD>10.68411202626</TD><TD>41.26684786284</TD></TR>\n<TR><TD>8.558</TD><TD>010.68403862893</TD><TD>+41.26667858379</TD><TD>381266999950756480</TD><TD>40.6037</TD><TD>9.4575</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>190.33904</TD><TD>6.9466e+00</TD><TD>19.988546</TD><TD>3.1695e+04</TD><TD>6.0282e+03</TD><TD>14.086081</TD><TD>6.6917e+04</TD><TD>4.5344e+03</TD><TD>12.684057</TD><TD>1.402023</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>1</TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>1</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>00424414+4116000</TD><TD></TD><TD>10.68403862893</TD><TD>41.26667858379</TD></TR>\n<TR><TD>8.674</TD><TD>010.68319612033</TD><TD>+41.26687824574</TD><TD>381266999957532672</TD><TD>6.1519</TD><TD>5.9365</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>600.66917</TD><TD>2.1427e+01</TD><TD>18.740778</TD><TD>3.2430e+04</TD><TD>1.3587e+03</TD><TD>14.061174</TD><TD>6.4081e+04</TD><TD>4.0383e+02</TD><TD>12.731072</TD><TD>1.330102</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>1</TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>1</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>10.68319612033</TD><TD>41.26687824574</TD></TR>\n<TR><TD>9.025</TD><TD>010.68759646762</TD><TD>+41.26774334841</TD><TD>381266999948854656</TD><TD>8.6012</TD><TD>10.2895</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>158.71056</TD><TD>6.1391e+00</TD><TD>20.185852</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>1</TD><TD>0</TD><TD>0</TD><TD>0</TD><TD>1</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>00424497+4116034</TD><TD></TD><TD>10.68759646762</TD><TD>41.26774334841</TD></TR>\n</TABLEDATA></DATA>\n<INFO
+        name=\"matches\" value=\"4\">matching records</INFO>\n  </TABLE>\n</RESOURCE>\n</VOTABLE>\n"
+    headers:
+      Access-Control-Allow-Headers:
+      - Origin, X-Requested-With, Content-Type, Accept
+      Access-Control-Allow-Origin:
+      - '*'
+      Connection:
+      - keep-alive
+      Content-Disposition:
+      - attachment; filename=vizier_votable.vot
+      Content-Type:
+      - application/x-votable+xml
+      Date:
+      - Mon, 30 Nov 2026 16:20:09 GMT
+      DocumentRef:
+      - VOTx2653517
+      Server:
+      - nginx/1.29.0
+      Vary:
+      - Accept-Encoding
+      content-length:
+      - '18636'
+    status:
+      code: 200
+      message: OK
+version: 1

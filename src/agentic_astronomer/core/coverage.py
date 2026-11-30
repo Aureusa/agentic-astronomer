@@ -302,6 +302,10 @@ class MOCCoverage(Coverage):
             moc = self.load()
         except ArchiveUnavailableError:
             return CoverageStatus.UNKNOWN
+        if moc.empty():
+            # e.g. the MOCServer answers an unknown ID with a valid but empty MOC
+            self._empty = True
+            return CoverageStatus.UNKNOWN
         ra, dec = float(coord.ra.deg), float(coord.dec.deg)
         if radius_arcsec == 0:
             inside = moc.contains_lonlat(Longitude([ra] * u.deg), Latitude([dec] * u.deg))[0]
@@ -324,6 +328,11 @@ class MOCCoverage(Coverage):
         return CoverageStatus.PARTIAL
 
     def _unknown_message(self, where: str) -> str:
+        if getattr(self, "_empty", False):
+            return (
+                f"The coverage map for {self.description} ({self.source}) is empty, so "
+                f"coverage of {where} is unknown. Check the dataset ID."
+            )
         return (
             f"Could not load the coverage map for {self.description} from {self.source}, "
             f"so coverage of {where} is unknown. Try again later or just run the query."
@@ -337,3 +346,38 @@ class MOCCoverage(Coverage):
     @property
     def kind(self) -> str:
         return "moc"
+
+
+def mocserver_record(
+    dataset_id: str, *, cache: Cache | None = None, timeout: float = 30.0
+) -> dict[str, Any] | None:
+    """Properties of a CDS dataset (HiPS survey or VizieR table), or None if unknown.
+
+    E.g. ``hips_pixel_scale`` (deg), ``moc_sky_fraction``, ``dataproduct_type``,
+    ``obs_title``, ``obs_copyright``, ``bib_reference``. Cached on disk.
+    """
+    import requests
+
+    cache = cache or Cache()
+    key = {"id": dataset_id}
+    hit = cache.get_json("mocserver-record", key)
+    if isinstance(hit, dict):
+        return hit
+    try:
+        response = requests.get(
+            MOCSERVER_URL,
+            params={"ID": dataset_id, "get": "record", "fmt": "json"},
+            timeout=timeout,
+        )
+        response.raise_for_status()
+        records = response.json()
+    except Exception as exc:
+        raise ArchiveUnavailableError(
+            f"Could not look up {dataset_id} at the CDS MOCServer "
+            f"({type(exc).__name__}). Try again later."
+        ) from exc
+    record = records[0] if isinstance(records, list) and records else None
+    if not isinstance(record, dict):
+        return None
+    cache.put_json("mocserver-record", key, record)
+    return record

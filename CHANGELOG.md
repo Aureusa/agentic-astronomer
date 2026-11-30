@@ -53,6 +53,20 @@ All notable changes to this project are documented here. The format follows
   - Health checks read the IVOA VOSI availability document instead of trusting HTTP 200.
   - `core.output`: deterministic output paths under `$AGENTIC_ASTRONOMER_OUTPUT`
     (default `./agentic-astronomer-data`).
+- Archives (Phase 2, part 2):
+  - `vizier`: cone search in any VizieR catalogue (`table="I/355/gaiadr3"`), CDS with the
+    CfA mirror as fallback, coverage checked against each catalogue's MOC.
+  - `simbad`: objects around a position and ADQL on SIMBAD's TAP service, with the
+    Harvard mirror as fallback.
+  - `hips2fits`: FITS cutouts from any HiPS survey (short names for DSS2, 2MASS,
+    Pan-STARRS, AllWISE, GALEX, Euclid Q1), at the survey's native pixel scale.
+  - `mast`: observation search with filters, size-checked product downloads, TESS
+    (TESScut) and HST (HAPcut) cutouts, optional API-token login.
+  - `Archive.search_products` / `download_product` and `DownloadResult`;
+    `cone_search(table=...)` for archives with several catalogues (VizieR, Euclid DR1
+    Deep-field tables).
+  - Coverage maps that come back empty (e.g. an unknown MOCServer ID) count as unknown,
+    not as "outside".
 - Offline tests for all of the above; sockets are blocked unless `--remote` is given.
 - Repository skeleton (Phase 0): `agentic_astronomer` package layout, `pyproject.toml`
   (hatchling), console scripts `agentic-astronomer` and `agentic-astronomer-mcp`,

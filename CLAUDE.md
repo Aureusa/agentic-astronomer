@@ -73,7 +73,9 @@ Then:
 
 1. Create `src/agentic_astronomer/archives/<name>.py` with a class implementing `Archive`
    (`name`, `capabilities`, `status()`, `citation()`, `coverage()`, and only the
-   capabilities the archive supports: `cone_search()`, `cutout()`, `query()`, …).
+   capabilities the archive supports: `cone_search()`, `cutout()`, `query()`,
+   `search_products()` / `download_product()`). Data methods call
+   `self._require_coverage(...)` first; downloads check the size before fetching.
    For `coverage()`, prefer the survey's published MOC (`MOCCoverage.from_mocserver(...)`
    for anything with a CDS HiPS or VizieR ID); use `AllSky`, `DecRange` or
    `PointedCoverage` where they fit. Build it once and return the same object.

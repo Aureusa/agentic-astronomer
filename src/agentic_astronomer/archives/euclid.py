@@ -178,6 +178,11 @@ class EuclidArchive(TapArchive):
         "mumax_minus_mag",
     )
     max_cutout_arcsec: ClassVar[float] = DEFAULT_MAX_CUTOUT_ARCSEC
+    extra_tables_share_columns = True  # verified: all DR1 MER tables have the 17 defaults
+
+    @property
+    def extra_tables(self) -> dict[str, tuple[str, str]]:  # type: ignore[override]
+        return {t: ("right_ascension", "declination") for t in self.euclid_release.other_catalogues}
 
     auth_method = AuthMethod.PASSWORD
     auth_required = False

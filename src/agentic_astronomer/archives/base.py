@@ -34,8 +34,8 @@ from agentic_astronomer.core.errors import (
     CapabilityNotSupportedError,
     OutsideCoverageError,
 )
-from agentic_astronomer.core.limits import DEFAULT_MAX_ROWS
-from agentic_astronomer.core.results import ImageResult, TableResult
+from agentic_astronomer.core.limits import DEFAULT_MAX_DOWNLOAD_MB, DEFAULT_MAX_ROWS
+from agentic_astronomer.core.results import DownloadResult, ImageResult, TableResult
 
 
 class Capability(StrEnum):
@@ -253,8 +253,13 @@ class Archive(ABC):
         columns: list[str] | None = None,
         max_rows: int = DEFAULT_MAX_ROWS,
         out_dir: Path | None = None,
+        table: str | None = None,
     ) -> TableResult:
-        """Catalogue sources within ``radius_arcsec`` of ``coord``."""
+        """Catalogue sources within ``radius_arcsec`` of ``coord``.
+
+        ``table`` selects another catalogue where the archive has several (e.g. a VizieR
+        catalogue ID, or a Euclid Deep-field table); ``None`` uses the archive's default.
+        """
         raise self._unsupported(Capability.CONE_SEARCH)
 
     def cutout(
@@ -277,6 +282,28 @@ class Archive(ABC):
     ) -> TableResult:
         """Run an ADQL query."""
         raise self._unsupported(Capability.ADQL)
+
+    def search_products(
+        self,
+        coord: SkyCoord,
+        radius_arcsec: float,
+        *,
+        filters: dict[str, Any] | None = None,
+        max_rows: int = DEFAULT_MAX_ROWS,
+        out_dir: Path | None = None,
+    ) -> TableResult:
+        """Observations / data products near ``coord``; the table has a product ID column."""
+        raise self._unsupported(Capability.PRODUCTS)
+
+    def download_product(
+        self,
+        product_id: str,
+        *,
+        max_mb: float = DEFAULT_MAX_DOWNLOAD_MB,
+        out_dir: Path | None = None,
+    ) -> DownloadResult:
+        """Download a product found with ``search_products``, refusing if over ``max_mb``."""
+        raise self._unsupported(Capability.PRODUCTS)
 
     # Helpers
 

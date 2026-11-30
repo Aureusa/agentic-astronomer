@@ -60,6 +60,23 @@ class TapArchive(Archive):
     ra_column: ClassVar[str] = "ra"
     dec_column: ClassVar[str] = "dec"
     default_columns: ClassVar[tuple[str, ...]] = ()
+    extra_tables: ClassVar[dict[str, tuple[str, str]]] = {}
+    """Other tables usable with ``cone_search(table=...)``: name -> (ra column, dec column).
+    The default columns are used for them only if ``extra_tables_share_columns``."""
+    extra_tables_share_columns: ClassVar[bool] = False
+
+    def _cone_target(self, table: str | None) -> tuple[str, str, str, bool]:
+        """(table, ra column, dec column, is_default) for a cone search."""
+        if table is None or table == self.cone_table:
+            return self.cone_table, self.ra_column, self.dec_column, True
+        if table in self.extra_tables:
+            ra, dec = self.extra_tables[table]
+            return table, ra, dec, False
+        options = ", ".join([self.cone_table, *self.extra_tables])
+        raise InvalidQueryError(
+            f"Archive '{self.name}' has no cone-searchable table {table!r}. "
+            f"Use one of: {options}; or write an ADQL query."
+        )
 
     def __init__(self, service_factory: ServiceFactory | None = None) -> None:
         self._factory = service_factory or _pyvo_service
@@ -122,17 +139,24 @@ class TapArchive(Archive):
         columns: list[str] | None = None,
         max_rows: int = DEFAULT_MAX_ROWS,
         out_dir: Path | None = None,
+        table: str | None = None,
     ) -> TableResult:
         radius = validate_radius(radius_arcsec)
+        target, ra_col, dec_col, is_default = self._cone_target(table)
         notes = list(self._require_coverage(coord, radius))
         self.ensure_login()
-        cols = validate_columns(columns) if columns else list(self.default_columns)
-        adql = cone_adql(self.cone_table, self.ra_column, self.dec_column, cols, coord, radius)
+        if columns:
+            cols = validate_columns(columns)
+        else:
+            shared = is_default or self.extra_tables_share_columns
+            cols = list(self.default_columns) if shared else []
+        adql = cone_adql(target, ra_col, dec_col, cols, coord, radius)
         table, endpoint, served = self.run_adql(adql, max_rows)
         params = {
             "ra_deg": float(coord.icrs.ra.deg),
             "dec_deg": float(coord.icrs.dec.deg),
             "radius_arcsec": radius,
+            "table": target,
             "columns": cols,
             "max_rows": max_rows,
         }

@@ -180,3 +180,12 @@ def test_live_euclid_q1_moc_cone() -> None:
     coverage = MOCCoverage.from_mocserver("CDS/P/Euclid/Q1/VIS", "Euclid Q1 VIS")
     assert coverage.check(sky(61.24, -48.42), radius_arcsec=60).status is CoverageStatus.INSIDE
     assert coverage.check(sky(10.68, 41.27), radius_arcsec=60).status is CoverageStatus.OUTSIDE
+
+
+def test_empty_moc_is_unknown_not_outside(tmp_path: Path) -> None:
+    empty = MOC.new_empty(max_depth=10)
+    path = tmp_path / "empty.fits"
+    empty.save(path, format="fits")
+    check = MOCCoverage("CDS/NOPE", path=path).check(sky(10, 10))
+    assert check.status is CoverageStatus.UNKNOWN
+    assert "is empty" in check.message

@@ -1,0 +1,296 @@
+interactions:
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      Connection:
+      - keep-alive
+      User-Agent:
+      - python-requests/2.34.2
+    method: GET
+    uri: https://alasky.cds.unistra.fr/MocServer/query?ID=CDS%2FP%2FDSS2%2Fred&get=record&fmt=json
+  response:
+    body:
+      string: '[
+
+        { "ID":"CDS/P/DSS2/red", "hips_doi":"10.26093/cds/aladin/wenz-vg", "creator_did":"ivo://CDS/P/DSS2/red",
+        "obs_collection":"DSS2 Red (F+R)", "obs_title":"DSS2 Red (F+R)", "obs_description":"The
+        Catalogs and Surveys Group of the Space Telescope Science  Institute has digitized
+        the photographic Sky survey plates from the Palomar and UK Schmidt telescopes
+        to produce the \"Digitized Sky Survey\" (DSS). Each plate covers 6.5 x 6.5
+        degrees of the sky and have been digitized using a modified PDS microdensitometer.\nDSS2F
+        north is the digitalization of the POSS2/UKSTU Red survey (0.658um)\nDSS2R
+        south is the digitalization of the AAO Red survey (0.64um)\nThe all-sky HEALPix
+        resampling has been done by the CDS", "obs_copyright":"Digitized Sky Survey
+        - STScI/NASA, Healpixed by CDS", "obs_copyright_url":"http://archive.stsci.edu/dss/copyright.html",
+        "client_category":"Image/Optical/DSS", "client_sort_key":"03-01-02", "hips_creation_date":"2012-07-13T14:03Z",
+        "hips_release_date":"2019-05-07T10:59Z", "hips_builder":"Aladin/HipsGen v10.123",
+        "hips_creator":"Boch T. (CDS)", "hips_version":"1.4", "hips_order":"9", "hips_frame":"equatorial",
+        "hips_tile_width":"512", "hips_tile_format":"jpeg fits", "hips_pixel_cut":"1000
+        10000", "dataproduct_type":"image", "client_application":[ "AladinLite", "AladinDesktop"],
+        "moc_access_url":"http://alasky.u-strasbg.fr/DSS/DSS2Merged/Moc.fits", "hips_status":"public
+        master clonableOnce", "hips_copyright":"CNRS/Unistra", "hips_license":"ODbL-1.0",
+        "obs_ack":"The Digitized Sky Surveys were produced at the Space Telescope
+        Science Institute under U.S. Government grant NAG W-2166. The images of these
+        surveys are based on photographic data obtained using the Oschin Schmidt Telescope
+        on Palomar Mountain and the UK Schmidt Telescope. The plates were processed
+        into the present compressed digital form with the permission of these institutions.
+        The National Geographic Society - Palomar Observatory Sky Atlas (POSS-I) was
+        made by the California Institute of Technology with grants from the National
+        Geographic Society. The Second Palomar Observatory Sky Survey (POSS-II) was
+        made by the California Institute of Technology with funds from the National
+        Science Foundation, the National Geographic Society, the Sloan Foundation,
+        the Samuel Oschin Foundation, and the Eastman Kodak Corporation. The Oschin
+        Schmidt Telescope is operated by the California Institute of Technology and
+        Palomar Observatory. The UK Schmidt Telescope was operated by the Royal Observatory
+        Edinburgh, with funding from the UK Science and Engineering Research Council
+        (later the UK Particle Physics and Astronomy Research Council), until 1988
+        June, and thereafter by the Anglo-Australian Observatory. The blue plates
+        of the southern Sky Atlas and its Equatorial Extension (together known as
+        the SERC-J), as well as the Equatorial Red (ER), and the Second Epoch [red]
+        Survey (SES) were all taken with the UK Schmidt. Supplemental funding for
+        sky-survey work at the ST ScI is provided by the European Southern Observatory.",
+        "prov_progenitor":"STScI", "bib_reference":"1996ASPC..101...88L", "bib_reference_url":"https://ui.adsabs.harvard.edu/abs/1996ASPC..101...88L/abstract",
+        "t_min":"45700", "t_max":"51179", "obs_regime":"Optical", "em_min":"6.4e-7",
+        "em_max":"6.58e-7", "hips_pixel_scale":"2.236E-4", "hips_initial_fov":"33.0",
+        "hips_initial_ra":"82.9368880", "hips_initial_dec":"-3.3581890", "hips_order_min":"0",
+        "hips_pixel_bitpix":"16", "moc_sky_fraction":"1", "hips_estsize":"2301246266",
+        "hipsgen_date":"2019-05-07T10:59Z", "hipsgen_params":"out=/asd-volumes/sc1-asd-volume8/DSS/DSS2Merged
+        UPDATE", "hips_service_url":"https://alasky.cds.unistra.fr/DSS/DSS2Merged",
+        "hips_service_url_1":"https://alaskybis.cds.unistra.fr/DSS/DSS2Merged", "hips_status_1":"public
+        mirror clonableOnce", "hips_service_url_2":"https://irsa.ipac.caltech.edu/data/hips/CDS/DSS2/red",
+        "hips_status_2":"public mirror unclonable", "moc_type":"stmoc", "moc_time_order":"25",
+        "moc_time_range":"1", "moc_order":"9", "obs_initial_ra":"82.9368880", "obs_initial_dec":"-3.3581890",
+        "obs_initial_fov":"0.11451621372724685", "TIMESTAMP":"1793019927530"}
+
+        ]
+
+        '
+    headers:
+      Access-Control-Allow-Headers:
+      - Content-Type, Authorization, X-Requested-With
+      Access-Control-Allow-Methods:
+      - GET, POST, OPTIONS
+      Access-Control-Allow-Origin:
+      - '*'
+      Connection:
+      - Keep-Alive
+      Content-Length:
+      - '4141'
+      Content-Type:
+      - application/json;charset=UTF-8
+      Date:
+      - Mon, 30 Nov 2026 16:20:07 GMT
+      Keep-Alive:
+      - timeout=5, max=200
+      Server:
+      - Apache/2.4.71 (Debian)
+    status:
+      code: 200
+      message: ''
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Connection:
+      - close
+      Host:
+      - alasky.cds.unistra.fr
+      User-Agent:
+      - astropy
+    method: GET
+    uri: https://alasky.cds.unistra.fr/MocServer/query?ID=CDS%2FP%2FDSS2%2Fred&get=moc&fmt=fits
+  response:
+    body:
+      string: "SIMPLE  =                    T / Written by MOC java API 6.4                    BITPIX
+        \ =                    8                                                  NAXIS
+        \  =                    0                                                  EXTEND
+        \ =                    T                                                  END
+        \                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            XTENSION=
+        'BINTABLE'           / Multi Order Coverage map                       BITPIX
+        \ =                    8                                                  NAXIS
+        \  =                    2                                                  NAXIS1
+        \ =                    4                                                  NAXIS2
+        \ =                   12                                                  PCOUNT
+        \ =                    0                                                  GCOUNT
+        \ =                    1                                                  TFIELDS
+        =                    1                                                  TFORM1
+        \ = '1J      '                                                            MOCVERS
+        = '2.0     '           / MOC version                                    TTYPE1
+        \ = 'UNIQ    '           / UNIQ pixel number                              ORDERING=
+        'NUNIQ   '           / NUNIQ coding method                            COORDSYS=
+        'C       '           / Space reference frame                          MOCDIM
+        \ = 'SPACE   '           / Physical dimension                             MOCORD_S=
+        \                   9 / MOC resolution (best order)                    MOCORDER=
+        \                   9 / =MOCORD_S (backward compatibility)             MOCTOOL
+        = 'CDSjavaAPI-6.4'     / Name of the MOC generator                      END
+        \                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            \0\0\0\x04\0\0\0\x05\0\0\0\x06\0\0\0\a\0\0\0\b\0\0\0\t\0\0\0\n\0\0\0\v\0\0\0\f\0\0\0\r\0\0\0\x0E\0\0\0\x0F\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0"
+    headers:
+      Access-Control-Allow-Headers:
+      - Content-Type, Authorization, X-Requested-With
+      Access-Control-Allow-Methods:
+      - GET, POST, OPTIONS
+      Access-Control-Allow-Origin:
+      - '*'
+      Connection:
+      - close
+      Content-Disposition:
+      - attachment;filename=CDS_P_DSS2_red.fits
+      Content-Type:
+      - application/fits
+      Date:
+      - Mon, 30 Nov 2026 16:20:08 GMT
+      Server:
+      - Apache/2.4.71 (Debian)
+      Transfer-Encoding:
+      - chunked
+    status:
+      code: 200
+      message: ''
+- request:
+    body: null
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      Connection:
+      - keep-alive
+      User-Agent:
+      - python-requests/2.34.2
+    method: GET
+    uri: https://alasky.cds.unistra.fr/hips-image-services/hips2fits?hips=CDS%2FP%2FDSS2%2Fred&width=25&height=25&fov=0.005555555555555556&ra=10.6847&dec=41.269&projection=TAN&format=fits
+  response:
+    body:
+      string: !!binary |
+        U0lNUExFICA9ICAgICAgICAgICAgICAgICAgICBUIC8gY29uZm9ybXMgdG8gRklUUyBzdGFuZGFy
+        ZCAgICAgICAgICAgICAgICAgICAgICBCSVRQSVggID0gICAgICAgICAgICAgICAgICAgMTYgLyBh
+        cnJheSBkYXRhIHR5cGUgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIE5BWElTICAgPSAg
+        ICAgICAgICAgICAgICAgICAgMiAvIG51bWJlciBvZiBhcnJheSBkaW1lbnNpb25zICAgICAgICAg
+        ICAgICAgICAgICAgTkFYSVMxICA9ICAgICAgICAgICAgICAgICAgIDI1ICAgICAgICAgICAgICAg
+        ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICBOQVhJUzIgID0gICAgICAgICAgICAg
+        ICAgICAgMjUgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg
+        IFdDU0FYRVMgPSAgICAgICAgICAgICAgICAgICAgMiAvIE51bWJlciBvZiBjb29yZGluYXRlIGF4
+        ZXMgICAgICAgICAgICAgICAgICAgICAgQ1JQSVgxICA9ICAgICAgICAgICAgICAgICAxMi41IC8g
+        UGl4ZWwgY29vcmRpbmF0ZSBvZiByZWZlcmVuY2UgcG9pbnQgICAgICAgICAgICBDUlBJWDIgID0g
+        ICAgICAgICAgICAgICAgIDEyLjUgLyBQaXhlbCBjb29yZGluYXRlIG9mIHJlZmVyZW5jZSBwb2lu
+        dCAgICAgICAgICAgIENERUxUMSAgPSAtMC4wMDAyMjIyMjIyMjIzOTU2OSAvIFtkZWddIENvb3Jk
+        aW5hdGUgaW5jcmVtZW50IGF0IHJlZmVyZW5jZSBwb2ludCAgQ0RFTFQyICA9ICAwLjAwMDIyMjIy
+        MjIyMjM5NTY5IC8gW2RlZ10gQ29vcmRpbmF0ZSBpbmNyZW1lbnQgYXQgcmVmZXJlbmNlIHBvaW50
+        ICBDVU5JVDEgID0gJ2RlZycgICAgICAgICAgICAgICAgLyBVbml0cyBvZiBjb29yZGluYXRlIGlu
+        Y3JlbWVudCBhbmQgdmFsdWUgICAgICAgIENVTklUMiAgPSAnZGVnJyAgICAgICAgICAgICAgICAv
+        IFVuaXRzIG9mIGNvb3JkaW5hdGUgaW5jcmVtZW50IGFuZCB2YWx1ZSAgICAgICAgQ1RZUEUxICA9
+        ICdSQS0tLVRBTicgICAgICAgICAgIC8gUmlnaHQgYXNjZW5zaW9uLCBnbm9tb25pYyBwcm9qZWN0
+        aW9uICAgICAgICAgICBDVFlQRTIgID0gJ0RFQy0tVEFOJyAgICAgICAgICAgLyBEZWNsaW5hdGlv
+        biwgZ25vbW9uaWMgcHJvamVjdGlvbiAgICAgICAgICAgICAgIENSVkFMMSAgPSAgICAgICAgICAg
+        ICAgMTAuNjg0NyAvIFtkZWddIENvb3JkaW5hdGUgdmFsdWUgYXQgcmVmZXJlbmNlIHBvaW50ICAg
+        ICAgQ1JWQUwyICA9ICAgICAgICAgICAgICAgNDEuMjY5IC8gW2RlZ10gQ29vcmRpbmF0ZSB2YWx1
+        ZSBhdCByZWZlcmVuY2UgcG9pbnQgICAgICBMT05QT0xFID0gICAgICAgICAgICAgICAgMTgwLjAg
+        LyBbZGVnXSBOYXRpdmUgbG9uZ2l0dWRlIG9mIGNlbGVzdGlhbCBwb2xlICAgICAgIExBVFBPTEUg
+        PSAgICAgICAgICAgICAgIDQxLjI2OSAvIFtkZWddIE5hdGl2ZSBsYXRpdHVkZSBvZiBjZWxlc3Rp
+        YWwgcG9sZSAgICAgICAgTUpEUkVGICA9ICAgICAgICAgICAgICAgICAgMC4wIC8gW2RdIE1KRCBv
+        ZiBmaWR1Y2lhbCB0aW1lICAgICAgICAgICAgICAgICAgICAgICBSQURFU1lTID0gJ0lDUlMnICAg
+        ICAgICAgICAgICAgLyBFcXVhdG9yaWFsIGNvb3JkaW5hdGUgc3lzdGVtICAgICAgICAgICAgICAg
+        ICAgIENQWVJJR0hUPSAnRGlnaXRpemVkIFNreSBTdXJ2ZXkgLSBTVFNjSS9OQVNBLCBIZWFscGl4
+        ZWQgYnkgQ0RTIC0gJicgICAgICAgICAgICAgQ09OVElOVUUgICdodHRwOi8vYXJjaGl2ZS5zdHNj
+        aS5lZHUvZHNzL2NvcHlyaWdodC5odG1sJyAgICAgICAgICAgICAgICAgICAgICAgICBISVNUT1JZ
+        IEdlbmVyYXRlZCBieSBDRFMgSGlQUzJGSVRTIHNlcnZpY2UgLSBTZWUgaHR0cHM6Ly9hbGFza3ku
+        Y2RzLnVuaXN0cmEuZnIvaEhJU1RPUlkgaXBzLWltYWdlLXNlcnZpY2VzL2hpcHMyZml0cyBmb3Ig
+        ZGV0YWlscyAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgSElTVE9SWSBGcm9tIEhpUFMg
+        Q0RTL1AvRFNTMi9yZWQgKERTUzIgUmVkIChGK1IpKSAgICAgICAgICAgICAgICAgICAgICAgICAg
+        ICAgICBISVNUT1JZIEhpUFMgY3JlYXRlZCBieSBCb2NoIFQuIChDRFMpIC0gQ05SUy9VbmlzdHJh
+        ICAgICAgICAgICAgICAgICAgICAgICAgICAgIEVORCAgICAgICAgICAgICAgICAgICAgICAgICAg
+        ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg
+        ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg
+        ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg
+        ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg
+        ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg
+        ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg
+        ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg
+        ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg
+        ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg
+        ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg
+        ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg
+        ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg
+        ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg
+        ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgXNZbI1qxXPNcp1vpW6dbw13hXWpdUV5aXQ9b
+        SlsJW91dr19BXxldzF1MXMdaa1u6XYhbllwlXNNcRVymW/Rba1u0Xg1dgFz1XqxdaVtVXDxcsF0E
+        X4JfVV0qXDZde1tsW7FcpFshXOJeV1z6XW5chlvhXEdeV120XbVeWl12XYldVF1lXNte0F3YW7tb
+        s15wXJVc/12tWqxbwl1MXK1c/FxUW/1ejF0NXiZduF2tXUVeI15NXWxd612XXKhbjFwuXd1cAV0z
+        XK5c8lzoXLlb7Fy4Xa9dN18IXUZdNl2/XEZc3F5cXrFeCF6OX59e110wXTVeD1ykXVdcT16bXP1a
+        mlwfXDNcqFz2XpZf9V15XNJcDFy1Xtxe8l7MXdBgVF8/XjBdoF05XBRdr1yMXXxco1tCW/VbL1sq
+        W2dcjl3/Xb1dfF0MW9pfEV4wXbBc9V11XSteVl2GXGdcHlyWXLNcYl0YXElcAV2GXWdbYlrzXUde
+        M16QX39fqF3kXR9ceVu+XA5cwl1sXgldblzeW+pcAl0bXRZbyVx/Xw1fAlvpW5dcrV3JXhNgbmGk
+        XeBcZl1DXRFb21xWXRRe3l9OXWtbBlq8XIRcyFuzXcdeb11CXVBc5VwgXCxcZF3uX+dfv1xVXpVe
+        x1y8XsZd712ZXtRekVv3WtJa/F45XDFdxV59XXteTF6+XR9bbFz9XaBfmWCMXt1dj12nXkFfoF3g
+        XNhc7F6tXmFcPluiXb1deV1dXdlccV5UXktde1yVXfBeXl6/X3Fdjly1XMxeZF8HXFBc9FyWXoBf
+        Q15bXNJbPF53XPRcsFzgXbld/F5DXeNfPF5HXh1eHVwSXKda1l19XgVc/lzfXTVdsl9aX8NcT1xM
+        XaZdc12VX5Zd6F4bXYFeX1+gXxVd6lz0XBFdRl0AXPtdXF4KXQNell6iX09f610pXTZdf10mXZRe
+        J16wXZ9cQl5bXv1fGF34XMBci16tXwNdj11wXhxdeV2+Xz9fxl/1XdVdzVyrXMddbl1vXp1dmVys
+        XR1eLF02XRJdWF3mX0ded15aXkherl0jXG9eL18iXt5dgl1JXBVcuF6kXixgI16DXWtdZF3qXbFd
+        uV1EXZlfI14fXkheRl2PXRNcaFzcXd1eMFxQW3lbw1x+Xk5eEGAyXwJdGV1EXfBeeF3BXEhcqF7o
+        XhhcmlzdXNJcp1ukWxFdGl1tWuNaVVrvXN1eel1FXvldm1vdW/hcuF2pXTRcAVwDXW9d/l1CXN1d
+        YFyUW4Nb110IXN5a7VsHW71dpl8vXahdnVzoW05b6VrcW91cyFyfWzlad16LXzNfDV6ZXaFc8V2u
+        XhNddVw2XWBc714HYTdeZ120XeldqVxqWetamVwKXGFca1zpXqtfn2AdX8Re4l6VXtZe215qXIVe
+        x1zNXfBfWl5EXa9eHF4mXAlZ8VrpW/BcuF2GXmdfO1/dX6pfNl5eX05fqV8lXhtdB1zjW5RcS16d
+        Xjpd113GXExbdVv5W4Nb21yDXUtdjF9NYWhgLF9yXc5eNl7pXkVdS1z9XHVbVlzlXyFeYF7MXRla
+        41qJXMtcyFvuXBBcjVvnXglhzl/jYCxea11lXehdsV3SXNhctVy5XfdeTF3aXhFcAFmQWXVcAl2I
+        XYhdhVyrWphbil6xXmFfg17uXgZeKl07XrwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+        AAAA
+    headers:
+      Access-Control-Allow-Headers:
+      - Content-Type, Authorization, X-Requested-With
+      Access-Control-Allow-Methods:
+      - GET, POST, OPTIONS
+      Access-Control-Allow-Origin:
+      - '*'
+      Connection:
+      - Keep-Alive
+      Date:
+      - Mon, 30 Nov 2026 16:20:08 GMT
+      Keep-Alive:
+      - timeout=5, max=200
+      Server:
+      - gunicorn
+      content-disposition:
+      - inline; filename="cutout-CDS_P_DSS2_red.fits"
+      content-length:
+      - '5760'
+      content-type:
+      - application/fits
+    status:
+      code: 200
+      message: OK
+version: 1

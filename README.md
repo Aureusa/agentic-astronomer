@@ -13,6 +13,10 @@ astronomical data from telescope archives (Euclid, Gaia, MAST, HiPS cutouts, SIM
 | `euclid-dr1` | Euclid DR1 (2026), ESA | MER catalogue (Wide Survey) | VIS, NISP Y/J/H | yes | optional | ~2,400 deg² |
 | `euclid-q1` | Euclid Q1 (2025), ESA | MER catalogue | VIS, NISP Y/J/H | yes | optional | Deep Fields, ~63 deg² |
 | `gaia` | Gaia DR3 (ESA, AIP mirror) | gaia_source | – | yes | – | all sky |
+| `vizier` | any VizieR catalogue (CDS, CfA mirror) | `table="I/355/gaiadr3"` | – | – | – | per catalogue |
+| `simbad` | SIMBAD objects (CDS, Harvard mirror) | basic | – | yes | – | all sky |
+| `hips2fits` | any HiPS survey (CDS) | – | `band="DSS2-red"`, `"PanSTARRS-g"`, any HiPS ID | – | – | per survey |
+| `mast` | HST, JWST, TESS, … (STScI) | `search_products` / `download_product` | `"TESS[:sector]"`, `"HST:<filter>"` | – | optional token | pointed |
 
 ```python
 from agentic_astronomer.archives import get_archive

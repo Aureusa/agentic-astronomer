@@ -108,16 +108,27 @@ MAST `PointedCoverage`).
       astroquery's `Euclid.launch_job` swallows errors. Coverage: Q1 from the CDS MOCServer,
       DR1 built from the MER tile outlines (no DR1 MOC published yet).
 - [ ] **Euclid (IRSA)** as alternative backend if ESA is down (SIA/TAP via pyvo or astroquery.ipac.irsa).
+      Blocked 2026-11-30: IRSA's TAP and SIA returned 502 all day, so table names could not be
+      verified. Do this when IRSA is back.
 - [x] **Gaia DR3**: cone search, ADQL via the generic pyvo `TapArchive`, with the AIP mirror
       (gaia.aip.de) as fallback; the ESA Gaia Archive is down for the DR4 deployment
       (2026-11-30). Revisit when DR4 is out (new `gaiadr4` tables, citation).
-- [ ] **MAST** via `astroquery.mast`: observation search (HST/JWST/TESS), cutouts
-      (`TesscutClass` for TESS, `Zcut`/HAPcut where available), product download with size check.
-- [ ] **Generic cutouts** via CDS `hips2fits`: any HiPS survey (DSS, 2MASS, PanSTARRS, …).
-- [ ] **SIMBAD / VizieR**: object info, catalogue search.
+- [x] **MAST** via `astroquery.mast`: `search_products` (observations, with filters),
+      `download_product` (obsid -> recommended science files, or `obsid/filename`; total size
+      checked against `max_mb` first), cutouts `band="TESS[:sector]"` (TESScut) and
+      `band="HST:<filter>"` (HAPcut). Optional API-token login. Zcut not done (few fields).
+- [x] **Generic cutouts** via CDS `hips2fits`: any HiPS survey (short names for DSS2, 2MASS,
+      Pan-STARRS, AllWISE, GALEX, Euclid Q1), sampled at the survey's native scale, coverage
+      checked per survey. Calls the service directly (astroquery.hips2fits needs Pillow and
+      matplotlib even for FITS).
+- [x] **SIMBAD / VizieR**: `vizier` (cone search in any catalogue via `table=`, CDS then CfA
+      mirror, coverage per catalogue) and `simbad` (objects around a position, ADQL; CDS then
+      Harvard mirror). Object info by name is `core.resolve` (MCP `resolve_object`).
+      SIMBAD's default columns are not yet verified live: SIMBAD was down on 2026-11-30;
+      run `pytest --remote -k simbad` when it is back.
 - [ ] Recorded-response tests per archive + one `@remote` smoke test each.
-      Done for Gaia, Euclid DR1 (cone + cutout) and Euclid Q1 (remote); still to do for the
-      remaining archives.
+      Recorded: Gaia, Euclid DR1 (cone + cutout), VizieR, hips2fits. Fakes for MAST and SIMBAD
+      (MAST responses are too large to record usefully). Remote smoke tests for all.
 
 ## Phase 3 — MCP server
 
