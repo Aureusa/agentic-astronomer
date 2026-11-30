@@ -95,6 +95,26 @@ def build_parser() -> argparse.ArgumentParser:
     look.add_argument("--sample", type=int, help="random subset for mosaics")
     look.add_argument("--tile-px", type=int, default=128)
 
+    tgt = sub.add_parser(
+        "target-cutouts",
+        help="cutouts of one target from every archive/band that covers it (max 10)",
+    )
+    tgt.add_argument("target", help="object name or coordinates")
+    tgt.add_argument("--size", type=float, default=300.0, help="arcsec (clamped per archive)")
+    tgt.add_argument("--max-images", type=int, default=10)
+    tgt.add_argument(
+        "--allow-stacks",
+        action="store_true",
+        help="Euclid: use un-mosaicked observation stacks where no MER mosaic exists",
+    )
+    tgt.add_argument(
+        "--discover",
+        action="store_true",
+        help="use HiPS surveys found for this position (varied wavelengths)",
+    )
+    tgt.add_argument("--out-dir")
+    tgt.add_argument("--background", choices=["local", "slurm"])
+
     cite = sub.add_parser("citations", help="what to cite for a set of result files/folders")
     cite.add_argument("paths", nargs="+")
     return parser
@@ -228,6 +248,27 @@ def cmd_quicklook(args: argparse.Namespace, store: CredentialStore) -> int:
     return 0
 
 
+def cmd_target(args: argparse.Namespace, store: CredentialStore) -> int:
+    from dataclasses import asdict
+
+    from agentic_astronomer.core.jobs import start_job
+    from agentic_astronomer.core.target import TargetSpec, run_target_cutouts
+
+    spec = TargetSpec(
+        target=args.target,
+        size_arcsec=args.size,
+        max_images=args.max_images,
+        discover=args.discover,
+        allow_stacks=args.allow_stacks,
+        out_dir=args.out_dir,
+    )
+    if args.background:
+        _print(start_job("target-cutouts", asdict(spec), launcher=args.background))
+    else:
+        _print(run_target_cutouts(spec).summary())
+    return 0
+
+
 def cmd_citations(args: argparse.Namespace, store: CredentialStore) -> int:
     from agentic_astronomer.core.citations import collect_citations
 
@@ -246,6 +287,7 @@ COMMANDS: dict[str, Callable[[argparse.Namespace, CredentialStore], int]] = {
     "run-job": cmd_run_job,
     "quicklook": cmd_quicklook,
     "citations": cmd_citations,
+    "target-cutouts": cmd_target,
 }
 
 

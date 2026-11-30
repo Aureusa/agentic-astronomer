@@ -43,10 +43,13 @@ preview_table or quicklook to look inside.
 - Data tools refuse positions outside an archive's footprint and say so; use \
 check_coverage to see which archives cover a target.
 - For more than ~20 objects, use start_batch_cutouts with a source-list file, not repeated \
-get_cutout calls; then check job_status occasionally (not in a tight loop).
+get_cutout calls. For one object seen by many archives, use start_target_cutouts. Then \
+check job_status occasionally (not in a tight loop).
 - Never ask the user for a password or token. If a login is needed, ask them to run \
 `agentic-astronomer login <archive>` in a terminal.
 - Every file has a .provenance.json sidecar; use citations to get the acknowledgement text.
+- Leave out_dir unset unless the user asks: results then go to the user's data folder, which \
+background jobs can also reach. Do not put results in a temporary or scratch directory.
 """
 
 F = TypeVar("F", bound=Callable[..., Any])
@@ -342,6 +345,44 @@ def create_server() -> MCPServer:
             summary["n_names_to_resolve_in_job"] = pending
             summary["n_skipped"] -= pending
         return {"job": status, "sources": summary, "batch_dir": str(spec.batch_dir())}
+
+    @server.tool()
+    @_tool_errors
+    def start_target_cutouts(
+        target: str,
+        size_arcsec: float = 300.0,
+        max_images: int = 10,
+        candidates: list[list[str]] | None = None,
+        discover: bool = False,
+        allow_stacks: bool = False,
+        out_dir: str | None = None,
+        launcher: str | None = None,
+    ) -> dict[str, Any]:
+        """Start a background job that makes cutouts of ONE target from the archives/bands
+        that cover it (at most max_images), plus a labelled mosaic PNG and a citations file.
+        Default: Euclid, HST, then Pan-STARRS, DSS, 2MASS, WISE, GALEX. discover=True: after
+        Euclid and HST, pick from the hundreds of HiPS surveys covering the position, spread
+        over wavelengths (optical, IR, UV, X-ray, radio, ...). size_arcsec (arcsec, default
+        300) is clamped per archive; choose it from the object's size. allow_stacks: also use
+        Euclid observation stacks where no MER mosaic exists (patchy sky around large
+        galaxies). candidates: optional [[archive, band], ...] instead. Check job_status later.
+        """
+        from agentic_astronomer.core.jobs import start_job
+        from agentic_astronomer.core.output import output_dir
+        from agentic_astronomer.core.target import TargetSpec
+
+        parsed = parse_target(target)  # fail fast on bad targets
+        spec = TargetSpec(
+            target=target,
+            size_arcsec=size_arcsec,
+            max_images=max_images,
+            discover=discover,
+            allow_stacks=allow_stacks,
+            candidates=candidates,
+            out_dir=str(output_dir(out_dir).resolve()),
+        )
+        status = start_job("target-cutouts", asdict(spec), launcher=launcher)
+        return {"job": status, "target": parsed.summary(), "folder": str(spec.folder())}
 
     @server.tool()
     @_tool_errors

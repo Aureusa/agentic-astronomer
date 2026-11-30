@@ -79,7 +79,21 @@ All notable changes to this project are documented here. The format follows
   - `core.citations` (citation text from provenance sidecars) and `core.preview` (first rows
     and column summaries of a saved table).
   - CLI: `batch-cutouts`, `job-status`, `cancel-job`, `quicklook`, `citations`.
-- MCP server with 16 tools and server instructions; library errors reach the model as
+- `core.target` / `target-cutouts` (CLI) / `start_target_cutouts` (MCP): cutouts of one
+  target from every archive and band that covers it (default max 10), with a labelled
+  mosaic and CITATIONS.txt, as a background job; `discover=True` picks among all HiPS
+  surveys covering the position, spread over wavelengths.
+- Euclid: the DR1 footprint includes the observation stacks; cutouts check tile outlines
+  and fall back to an observation stack where no MER tile exists (e.g. the M81 core);
+  one retry on transient cutout-service failures.
+- MAST `band="HST"` picks the best available filter.
+- `target-cutouts` skips Euclid observation stacks unless `allow_stacks=True`, and labels
+  them "(obs. stack, no MER)" when used; `skills/inspect-cutouts/reference/artefacts.md`
+  explains artefacts that are in the data (stack patchwork, survey over-subtraction,
+  HST footprints).
+- Quick-look and image statistics are memory-safe for large cutouts (memory-mapped,
+  block-averaged); background jobs refuse node-local output folders with Slurm.
+- MCP server with 17 tools and server instructions; library errors reach the model as
   their actionable messages (`ToolError`), unexpected ones are reported as likely bugs.
   `quicklook` writes PNGs for the user and only returns the image to the agent on request.
 - Offline tests for all of the above; sockets are blocked unless `--remote` is given.

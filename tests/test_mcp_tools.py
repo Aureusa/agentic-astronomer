@@ -34,6 +34,7 @@ EXPECTED_TOOLS = {
     "quicklook",
     "citations",
     "start_batch_cutouts",
+    "start_target_cutouts",
     "job_status",
     "cancel_job",
 }

@@ -79,6 +79,8 @@ class FakeEuclidClient:
         self.cutout_calls.append(kwargs)
         if self.cutout_mode == "none":
             return None  # what astroquery does on errors
+        if self.cutout_mode == "flaky" and len(self.cutout_calls) == 1:
+            return None  # transient failure, then success
         if self.cutout_mode == "raise":
             raise ConnectionError("cutout service down")
         out = Path(kwargs["output_file"])

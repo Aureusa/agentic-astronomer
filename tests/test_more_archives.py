@@ -417,7 +417,7 @@ def test_parse_band(band: str, expected: tuple[str, str | None]) -> None:
     assert _parse_band(band) == expected
 
 
-@pytest.mark.parametrize("band", [None, "HST", "TESS:abc", "JWST:F200W"])
+@pytest.mark.parametrize("band", [None, "TESS:abc", "JWST:F200W"])
 def test_parse_band_errors(band: str | None) -> None:
     with pytest.raises(InvalidQueryError):
         _parse_band(band)
@@ -499,6 +499,13 @@ def test_mast_hst_cutout() -> None:
     assert result.shape == (50, 50)
     assert any("Also available here: F435W" in n for n in result.notes)
     assert not list(result.path.parent.glob("hst_cutout_*"))  # other filters not left behind
+
+
+def test_mast_hst_without_filter_picks_preferred() -> None:
+    result = mast().cutout(M31, 2, band="HST")
+    assert result.band == "HST:F814W"
+    only_blue = mast(hapcut=FakeHapcut(["F336W", "F435W"])).cutout(M31, 2, band="HST")
+    assert only_blue.band == "HST:F435W"
 
 
 def test_mast_hst_errors() -> None:

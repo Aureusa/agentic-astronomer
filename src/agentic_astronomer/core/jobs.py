@@ -30,12 +30,23 @@ from typing import Any
 from agentic_astronomer.core.batch import BatchSpec, run_batch_cutouts
 from agentic_astronomer.core.errors import InvalidQueryError, short_message
 from agentic_astronomer.core.output import output_dir
+from agentic_astronomer.core.target import TargetSpec, run_target_cutouts
 
 LAUNCHER_ENV = "AGENTIC_ASTRONOMER_LAUNCHER"
 SLURM_ARGS_ENV = "AGENTIC_ASTRONOMER_SLURM_ARGS"
 LAUNCHERS = ("local", "slurm")
-KINDS = ("batch-cutouts",)
+KINDS = ("batch-cutouts", "target-cutouts")
 FINAL_STATES = ("done", "failed", "cancelled")
+
+
+NODE_LOCAL_DIRS = ("/tmp", "/var/tmp", "/dev/shm")
+
+
+def _node_local(path: Path) -> bool:
+    """Is ``path`` on storage that only this machine sees (so a Slurm job elsewhere cannot)?"""
+    roots = [*NODE_LOCAL_DIRS, os.environ.get("TMPDIR", "")]
+    resolved = str(path.resolve())
+    return any(r and (resolved == r or resolved.startswith(r.rstrip("/") + "/")) for r in roots)
 
 
 def _now() -> str:
@@ -78,8 +89,16 @@ def start_job(
     # it starts in another working directory (e.g. under Slurm).
     spec.setdefault("out_dir", None)
     spec["out_dir"] = str(output_dir(spec["out_dir"] or out_dir).resolve())
+    if launcher == "slurm" and _node_local(Path(spec["out_dir"])):
+        raise InvalidQueryError(
+            f"out_dir {spec['out_dir']} is node-local storage; a Slurm job runs on another "
+            "node and its results would be lost there. Leave out_dir unset (results go to "
+            f"{output_dir(None)}) or use a shared filesystem path."
+        )
     if kind == "batch-cutouts":
         BatchSpec(**spec)  # validate the fields before launching
+    else:
+        TargetSpec(**spec)
 
     job_id = f"{kind}-{datetime.now(UTC):%Y%m%dT%H%M%S}-{secrets.token_hex(2)}"
     job_dir = jobs_dir(out_dir) / job_id
@@ -220,6 +239,11 @@ def run_job(job_dir: str | Path) -> int:
     spec_data = json.loads((job_dir / "spec.json").read_text())
     _update_status(job_dir, state="running", started_utc=_now(), host=os.uname().nodename)
     try:
+        if spec_data["kind"] == "target-cutouts":
+            _update_status(job_dir, progress={"stage": "fetching cutouts"})
+            result = run_target_cutouts(TargetSpec(**spec_data["spec"]))
+            _update_status(job_dir, state="done", finished_utc=_now(), result=result.summary())
+            return 0
         if spec_data["kind"] != "batch-cutouts":
             raise InvalidQueryError(f"Unknown job kind {spec_data['kind']!r}")
         spec = BatchSpec(**spec_data["spec"])

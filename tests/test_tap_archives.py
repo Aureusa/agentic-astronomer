@@ -36,6 +36,9 @@ PRIMARY, MIRROR = "https://primary/tap", "https://mirror/tap"
 
 @pytest.fixture(autouse=True)
 def output_in_tmp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    from agentic_astronomer.archives import euclid as euclid_module
+
+    monkeypatch.setattr(euclid_module, "CUTOUT_RETRY_WAIT_S", 0)
     monkeypatch.setenv("AGENTIC_ASTRONOMER_OUTPUT", str(tmp_path / "out"))
     return tmp_path / "out"
 
@@ -196,17 +199,28 @@ def test_gaia_cone_uses_gaia_columns() -> None:
 # --- Euclid ------------------------------------------------------------------------------
 
 
-def mosaic_table(adql: str) -> Table:
-    assert "FROM dr1.mosaic_product" in adql or "FROM q1.mosaic_product" in adql
+SQUARE_AROUND_EDFS = "Polygon J2000 61.6 -48.7 60.9 -48.7 60.9 -48.1 61.6 -48.1"
+FAR_SQUARE = "Polygon J2000 62.6 -48.7 61.9 -48.7 61.9 -48.1 62.6 -48.1"
+
+
+def image_row(image_id: int, path: str, stc: str) -> Table:
     return Table(
         {
-            "tile_index": [102021014],
-            "file_path": ["/data/euclid/repository_dr1/DR1/R2/MER/102021014/VIS"],
-            "file_name": ["EUC_MER_BGSUB-MOSAIC-VIS_TILE102021014.fits"],
+            "image_id": [image_id],
+            "file_path": [path],
+            "file_name": [f"EUC_{image_id}.fits"],
             "data_set_release": ["DR1_R2"],
             "creation_date": ["2025-08-28"],
+            "stc_s": [stc],
             "dist": [0.08],
         }
+    )
+
+
+def mosaic_table(adql: str) -> Table:
+    assert "FROM dr1.mosaic_product" in adql or "FROM q1.mosaic_product" in adql
+    return image_row(
+        102021014, "/data/euclid/repository_dr1/DR1/R2/MER/102021014/VIS", SQUARE_AROUND_EDFS
     )
 
 
@@ -260,7 +274,7 @@ def test_euclid_cutout() -> None:
     call = archive.client.cutout_calls[0]
     assert call["instrument"] == "NISP"
     assert call["id"] == "102021014"
-    assert call["file_path"].endswith("/VIS/EUC_MER_BGSUB-MOSAIC-VIS_TILE102021014.fits")
+    assert call["file_path"].endswith("/VIS/EUC_102021014.fits")
     assert call["radius"].to_value(u.arcsec) == pytest.approx(2)
     assert result.path.is_file()
     assert result.band == "NIR_H"
@@ -268,13 +282,25 @@ def test_euclid_cutout() -> None:
     assert result.wcs_center == pytest.approx((61.24, -48.42), abs=1e-5)
     prov = read_provenance(result.path)
     assert prov.release == "Euclid DR1"
-    assert prov.extra["tile"]["tile_index"] == 102021014
+    assert prov.extra["image"]["image_id"] == 102021014
+    assert prov.extra["image"]["kind"] == "MER mosaic"
+    assert not result.notes
 
 
 def test_euclid_cutout_picks_fits_among_extracted_files() -> None:
     result = euclid(cutout="extra-files").cutout(EDFS, 4)
     assert result.path.suffix == ".fits"
     assert not list(result.path.parent.glob("README.txt"))
+
+
+def test_euclid_cutout_retries_transient_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    from agentic_astronomer.archives import euclid as euclid_module
+
+    monkeypatch.setattr(euclid_module, "CUTOUT_RETRY_WAIT_S", 0)
+    archive = euclid(cutout="flaky")
+    result = archive.cutout(EDFS, 4)
+    assert len(archive.client.cutout_calls) == 2
+    assert result.path.is_file()
 
 
 @pytest.mark.parametrize("mode", ["none", "raise"])
@@ -288,14 +314,36 @@ def test_euclid_cutout_size_limit() -> None:
         euclid().cutout(EDFS, 10_000)
 
 
-def test_euclid_no_tile_found() -> None:
+def test_euclid_no_image_found() -> None:
     archive = EuclidDR1(
         client=FakeEuclidClient(),
         service_factory=lambda url: FakeTapService(mosaic_table("FROM dr1.mosaic_product")[:0]),
         coverage=AllSky(),
     )
-    with pytest.raises(ArchiveUnavailableError, match="No Euclid DR1 VIS mosaic"):
+    with pytest.raises(ArchiveUnavailableError, match="No Euclid DR1 VIS image covers"):
         archive.cutout(EDFS, 4)
+
+
+def test_euclid_falls_back_to_observation_stack() -> None:
+    """Like the M81 core: nearby MER tiles exist but none contains the position."""
+
+    def answer(adql: str) -> Table:
+        if "FROM dr1.mosaic_product" in adql:
+            return image_row(102160786, "/MER/102160786/VIS", FAR_SQUARE)  # does not contain
+        assert "FROM dr1.observation_stack" in adql
+        return image_row(4280, "/data/euclid/repository_dr1/DR1/R1/VIS/4280", SQUARE_AROUND_EDFS)
+
+    service = FakeTapService(answer)
+    archive = EuclidDR1(
+        client=FakeEuclidClient(), service_factory=lambda url: service, coverage=AllSky()
+    )
+    with pytest.raises(ArchiveUnavailableError, match="allow_stacks=True"):
+        archive.cutout(EDFS, 4, allow_stacks=False)
+    assert archive.client.cutout_calls == []  # refused before downloading anything
+    result = archive.cutout(EDFS, 4)
+    assert archive.client.cutout_calls[0]["id"] == "4280"
+    assert "observation stack 4280" in result.notes[0]
+    assert read_provenance(result.path).extra["image"]["kind"] == "observation stack"
 
 
 def test_euclid_login_checks_astroquery_result() -> None:

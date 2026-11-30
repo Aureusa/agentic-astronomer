@@ -100,9 +100,16 @@ class TableResult:
         )
 
 
+STATS_MAX_PIXELS = 4_000_000
+
+
 def image_stats(data: np.ndarray[Any, Any]) -> dict[str, float | None]:
     """Robust summary statistics of an image, ignoring NaNs and infinities."""
-    arr = np.asarray(data, dtype=float)
+    if getattr(data, "ndim", 0) == 2 and data.size > STATS_MAX_PIXELS:
+        # Large images: statistics from a regular subsample keep memory bounded.
+        step = math.ceil(math.sqrt(data.size / STATS_MAX_PIXELS))
+        data = data[::step, ::step]
+    arr = np.asarray(data, dtype=np.float32)
     finite = arr[np.isfinite(arr)]
     nan_fraction = 1.0 - finite.size / arr.size if arr.size else 1.0
     if finite.size == 0:
@@ -174,7 +181,8 @@ class ImageResult:
         With ``hdu=None`` the first HDU that contains image data is used.
         """
         path = Path(path)
-        with fits.open(path, memmap=False) as hdul:
+        # Memory-mapped: large cutouts are never loaded whole (stats use a subsample).
+        with fits.open(path, memmap=True) as hdul:
             if hdu is None:
                 candidates = [h for h in hdul if h.is_image and h.data is not None]
                 if not candidates:
@@ -182,17 +190,19 @@ class ImageResult:
                 image_hdu = candidates[0]
             else:
                 image_hdu = hdul[hdu]
-            data = np.asarray(image_hdu.data)
-            header = image_hdu.header
+            data = image_hdu.data
+            shape = tuple(int(n) for n in data.shape)
+            header = image_hdu.header.copy()
+            stats = image_stats(data)
 
-        center, scale = _wcs_center_and_scale(header, data.shape)
+        center, scale = _wcs_center_and_scale(header, shape)
         return cls(
             path=path,
-            shape=tuple(int(n) for n in data.shape),
+            shape=shape,
             band=band,
             wcs_center=center,
             pixel_scale_arcsec=scale,
-            stats=image_stats(data),
+            stats=stats,
             archive=archive,
         )
 

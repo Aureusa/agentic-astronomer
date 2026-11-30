@@ -23,6 +23,7 @@ import os
 import re
 import shutil
 import tempfile
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ClassVar
@@ -48,6 +49,8 @@ from agentic_astronomer.core.output import output_path
 from agentic_astronomer.core.results import ImageResult
 
 TAP_URL = "https://eas.esac.esa.int/tap-server/tap"
+CUTOUT_ATTEMPTS = 2
+CUTOUT_RETRY_WAIT_S = 5.0
 
 BANDS: dict[str, tuple[str, str]] = {
     # band name -> (filter_name in mosaic_product, instrument for the cutout service)
@@ -116,31 +119,47 @@ Q1 = EuclidRelease(
 )
 
 
+def stc_polygon(stc_s: str) -> SkyCoord:
+    """Vertices of an ``stc_s`` string such as 'Polygon J2000 ra1 dec1 ra2 dec2 ...'."""
+    values = [float(v) for v in str(stc_s).split("J2000", 1)[1].split()]
+    return SkyCoord(np.array(values[0::2]) * u.deg, np.array(values[1::2]) * u.deg)
+
+
+def polygon_contains(stc_s: str, coord: SkyCoord) -> bool:
+    """Is ``coord`` inside the ``stc_s`` polygon? (MOC at ~13 arcsec resolution.)"""
+    from mocpy import MOC
+
+    moc = MOC.from_polygon_skycoord(stc_polygon(stc_s), max_depth=14)
+    return bool(moc.contains_skycoords(coord.icrs)[0])
+
+
 def build_footprint_moc(
-    mosaic_table: str,
+    tables: tuple[str, ...],
     *,
     filter_name: str = "VIS",
     max_depth: int = 10,
     tap_url: str = TAP_URL,
 ) -> Path:
-    """MOC of all MER tiles of a release (union of the tile outlines), as a temp FITS file.
+    """MOC of a release: the union of the outlines in ``tables`` (MER tiles and observation
+    stacks), as a temp FITS file. Used for DR1 until a DR1 MOC is published. Takes a few
+    seconds; the result is cached.
 
-    Used for DR1 until CDS publishes a DR1 MOC. Takes a few seconds; the result is cached.
+    Observation stacks matter: some areas have stacks but no MER tile (e.g. the core of
+    M81, whose MER tile 102160785 is missing from DR1-Foundation).
     """
     import pyvo
     from mocpy import MOC
 
     service = pyvo.dal.TAPService(tap_url)
-    table = service.search(
-        f"SELECT stc_s FROM {mosaic_table} WHERE filter_name = '{filter_name}'",
-        maxrec=1_000_000,
-    ).to_table()
-    polygons = []
-    for stc in table["stc_s"]:
-        values = [float(v) for v in str(stc).split("J2000", 1)[1].split()]
-        polygons.append(SkyCoord(np.array(values[0::2]) * u.deg, np.array(values[1::2]) * u.deg))
+    polygons: list[SkyCoord] = []
+    for table_name in tables:
+        table = service.search(
+            f"SELECT stc_s FROM {table_name} WHERE filter_name = '{filter_name}'",
+            maxrec=1_000_000,
+        ).to_table()
+        polygons.extend(stc_polygon(stc) for stc in table["stc_s"])
     if not polygons:
-        raise ArchiveUnavailableError(f"No tiles found in {mosaic_table}")
+        raise ArchiveUnavailableError(f"No outlines found in {', '.join(tables)}")
     mocs = MOC.from_polygons(polygons, max_depth=max_depth)
     moc = mocs[0].union(*mocs[1:]) if len(mocs) > 1 else mocs[0]
     fd, name = tempfile.mkstemp(suffix=".fits")
@@ -250,30 +269,60 @@ class EuclidArchive(TapArchive):
 
     # Cutouts
 
-    def _find_tile(self, coord: SkyCoord, filter_name: str) -> dict[str, Any]:
-        """The mosaic whose centre is nearest to ``coord`` (latest version first)."""
+    def _candidates(
+        self, table_name: str, id_column: str, coord: SkyCoord, filter_name: str, radius: float
+    ) -> list[dict[str, Any]]:
+        """Images in ``table_name`` whose outline contains ``coord``: nearest centre first,
+        then the latest release and creation date."""
         icrs = coord.icrs
         ra, dec = float(icrs.ra.deg), float(icrs.dec.deg)
         adql = (
-            "SELECT TOP 5 tile_index, file_path, file_name, data_set_release, creation_date, "
+            f"SELECT TOP 20 {id_column} AS image_id, file_path, file_name, data_set_release, "
+            "creation_date, stc_s, "
             f"DISTANCE(POINT('ICRS', ra, dec), POINT('ICRS', {ra!r}, {dec!r})) AS dist "
-            f"FROM {self.euclid_release.mosaic_table} "
-            f"WHERE filter_name = '{filter_name}' "
-            f"AND 1 = CONTAINS(POINT('ICRS', ra, dec), CIRCLE('ICRS', {ra!r}, {dec!r}, 0.5)) "
+            f"FROM {table_name} WHERE filter_name = '{filter_name}' "
+            f"AND 1 = CONTAINS(POINT('ICRS', ra, dec), CIRCLE('ICRS', {ra!r}, {dec!r}, {radius})) "
             "ORDER BY dist ASC, data_set_release DESC, creation_date DESC"
         )
-        table, _, _ = self.run_adql(adql, 5)
-        if len(table) == 0:
+        table, _, _ = self.run_adql(adql, 20)
+        rows = [
+            {k: (r[k].item() if hasattr(r[k], "item") else r[k]) for k in table.colnames}
+            for r in table
+        ]
+        return [r for r in rows if polygon_contains(str(r["stc_s"]), icrs)]
+
+    def _find_image(
+        self, coord: SkyCoord, filter_name: str, *, allow_stacks: bool = True
+    ) -> tuple[dict[str, Any], list[str]]:
+        """The image to cut from: a MER mosaic tile containing ``coord`` if there is one,
+        otherwise (if ``allow_stacks``) an observation stack (e.g. the M81 core has stacks
+        but no MER tile)."""
+        release = self.euclid_release
+        tiles = self._candidates(release.mosaic_table, "tile_index", coord, filter_name, 0.5)
+        if tiles:
+            return {**tiles[0], "kind": "MER mosaic"}, []
+        stacks = self._candidates(
+            f"{release.schema}.observation_stack", "observation_id", coord, filter_name, 0.8
+        )
+        if stacks and not allow_stacks:
             raise ArchiveUnavailableError(
-                f"No {self.euclid_release.label} {filter_name} mosaic found near "
-                f"({ra:.5f}, {dec:+.5f}). The position may be in a gap between tiles or "
-                "lack this band; try another band or check_coverage."
+                f"No {release.label} MER mosaic covers this position; only observation stack "
+                f"{stacks[0]['image_id']} does (not MER-processed: per-detector sky levels, "
+                "often over-subtracted around large galaxies). Pass allow_stacks=True to use it."
             )
-        row = table[0]
-        return {
-            name: (row[name].item() if hasattr(row[name], "item") else row[name])
-            for name in table.colnames
-        }
+        if stacks:
+            note = (
+                f"No {release.label} MER mosaic covers this position, so the cutout is from "
+                f"observation stack {stacks[0]['image_id']} (single-observation stack, not "
+                "background-subtracted or MER-processed)."
+            )
+            return {**stacks[0], "kind": "observation stack"}, [note]
+        icrs = coord.icrs
+        raise ArchiveUnavailableError(
+            f"No {release.label} {filter_name} image covers ({icrs.ra.deg:.5f}, "
+            f"{icrs.dec.deg:+.5f}): neither a MER mosaic nor an observation stack. Try "
+            "another band or check_coverage."
+        )
 
     def cutout(
         self,
@@ -282,8 +331,12 @@ class EuclidArchive(TapArchive):
         *,
         band: str | None = None,
         out_dir: Path | None = None,
+        allow_stacks: bool = True,
     ) -> ImageResult:
-        """Square-ish cutout of side ``size_arcsec`` from the MER mosaic covering ``coord``."""
+        """Square-ish cutout of side ``size_arcsec`` from the MER mosaic covering ``coord``.
+
+        Where no MER mosaic exists, an observation stack is used if ``allow_stacks`` (the
+        result notes say so); its background is per detector quadrant, not MER-modelled."""
         band_key = normalise_band(band)
         if not 0 < size_arcsec <= self.max_cutout_arcsec:
             raise InvalidQueryError(
@@ -292,7 +345,8 @@ class EuclidArchive(TapArchive):
         notes = list(self._require_coverage(coord))
         self.ensure_login()
         filter_name, instrument = BANDS[band_key]
-        tile = self._find_tile(coord, filter_name)
+        tile, image_notes = self._find_image(coord, filter_name, allow_stacks=allow_stacks)
+        notes.extend(image_notes)
         server_file = f"{tile['file_path']}/{tile['file_name']}"
         params = {
             "ra_deg": float(coord.icrs.ra.deg),
@@ -306,25 +360,34 @@ class EuclidArchive(TapArchive):
         # A fresh directory per call: astroquery returns every file in the output
         # directory when the download is compressed.
         with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
-            try:
-                files = self.client.get_cutout(
-                    file_path=server_file,
-                    instrument=instrument,
-                    id=str(tile["tile_index"]),
-                    coordinate=coord.icrs,
-                    radius=(size_arcsec / 2) * u.arcsec,
-                    output_file=str(Path(tmp) / "cutout.fits"),
-                )
-            except Exception as exc:
-                raise ArchiveUnavailableError(
-                    f"Euclid cutout service failed ({type(exc).__name__}: "
-                    f"{short_message(exc)}). Try again later or check archive_status."
-                ) from exc
-            fits_files = [Path(f) for f in (files or []) if re.search(r"\.fits?$", str(f))]
+            fits_files: list[Path] = []
+            for attempt in range(CUTOUT_ATTEMPTS):
+                # The service sometimes fails transiently (HTTP 500 "CTYPE1 not found" on
+                # NISP stacks, Nov 2026), and astroquery then returns None: retry once.
+                if attempt:
+                    time.sleep(CUTOUT_RETRY_WAIT_S)
+                try:
+                    files = self.client.get_cutout(
+                        file_path=server_file,
+                        instrument=instrument,
+                        id=str(tile["image_id"]),
+                        coordinate=coord.icrs,
+                        radius=(size_arcsec / 2) * u.arcsec,
+                        output_file=str(Path(tmp) / f"cutout{attempt}.fits"),
+                    )
+                except Exception as exc:
+                    raise ArchiveUnavailableError(
+                        f"Euclid cutout service failed ({type(exc).__name__}: "
+                        f"{short_message(exc)}). Try again later or check archive_status."
+                    ) from exc
+                fits_files = [Path(f) for f in (files or []) if re.search(r"\.fits?$", str(f))]
+                if fits_files:
+                    break
             if not fits_files:
                 raise ArchiveUnavailableError(
-                    "The Euclid cutout service returned no file (astroquery logs the "
-                    "reason instead of raising). Try again later or check archive_status."
+                    f"The Euclid cutout service returned no file ({CUTOUT_ATTEMPTS} attempts; "
+                    "astroquery logs the reason instead of raising). Try again later or "
+                    "check archive_status."
                 )
             shutil.move(str(fits_files[0]), dest)
         return finish_image(
@@ -335,12 +398,13 @@ class EuclidArchive(TapArchive):
                 "cutout_service": "astroquery.esa.euclid.get_cutout",
                 **params,
                 "file_path": server_file,
-                "tile_index": tile["tile_index"],
+                "image_kind": tile["kind"],
+                "image_id": tile["image_id"],
             },
             service_url=TAP_URL,
             release=self.release,
             notes=notes,
-            extra={"tile": tile},
+            extra={"image": {k: v for k, v in tile.items() if k != "stc_s"}},
         )
 
 
@@ -359,10 +423,12 @@ class EuclidDR1(EuclidArchive):
     @classmethod
     def _default_coverage(cls) -> Coverage:
         return MOCCoverage(
-            "Euclid DR1 MER tiles: Wide Survey plus Deep and calibration fields, "
-            "about 2,400 deg2 (built from the tile outlines)",
-            url=f"{TAP_URL}#footprint={DR1.mosaic_table}:VIS:depth10",
-            downloader=lambda _url: build_footprint_moc(DR1.mosaic_table),
+            "Euclid DR1: Wide Survey plus Deep and calibration fields (union of the MER tile "
+            "and VIS observation-stack outlines)",
+            url=f"{TAP_URL}#footprint={DR1.mosaic_table}+dr1.observation_stack:VIS:depth10",
+            downloader=lambda _url: build_footprint_moc(
+                (DR1.mosaic_table, "dr1.observation_stack")
+            ),
         )
 
 

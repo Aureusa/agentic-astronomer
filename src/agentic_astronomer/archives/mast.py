@@ -66,12 +66,28 @@ def _parse_band(band: str | None) -> tuple[str, str | None]:
         if detail and not detail.isdigit():
             raise InvalidQueryError(f"TESS sector must be a number, got {detail!r}.")
         return "TESS", detail or None
-    if mission == "HST" and detail:
-        return "HST", detail.upper()
+    if mission == "HST":
+        return "HST", detail.upper() or None
     raise InvalidQueryError(
-        "MAST cutouts need band='TESS', 'TESS:<sector>' (e.g. 'TESS:57') or "
-        "'HST:<filter>' (e.g. 'HST:F814W')."
+        "MAST cutouts need band='TESS', 'TESS:<sector>' (e.g. 'TESS:57'), 'HST' (best "
+        "available filter) or 'HST:<filter>' (e.g. 'HST:F814W')."
     )
+
+
+HST_FILTER_PREFERENCE = (
+    "F814W",
+    "F606W",
+    "F555W",
+    "F475W",
+    "F435W",
+    "F160W",
+    "F125W",
+    "F110W",
+    "F336W",
+    "F275W",
+    "F225W",
+)
+"""Filter used for band='HST' when several are available (broad optical first)."""
 
 
 @register
@@ -339,7 +355,6 @@ class Mast(Archive):
             raise InvalidQueryError(f"size_arcsec must be > 0, got {size_arcsec:g}.")
         if mission == "TESS":
             return self._tess_cutout(coord, size_arcsec, detail, out_dir)
-        assert detail is not None
         return self._hst_cutout(coord, size_arcsec, detail, out_dir)
 
     def _tess_cutout(
@@ -406,7 +421,7 @@ class Mast(Archive):
         return _with_provenance(result, write_provenance(dest, prov), notes)
 
     def _hst_cutout(
-        self, coord: SkyCoord, size_arcsec: float, filt: str, out_dir: Path | None
+        self, coord: SkyCoord, size_arcsec: float, filt: str | None, out_dir: Path | None
     ) -> ImageResult:
         if size_arcsec > MAX_HST_CUTOUT_ARCSEC:
             raise InvalidQueryError(
@@ -415,16 +430,9 @@ class Mast(Archive):
             )
         npix = max(10, math.ceil(size_arcsec / HAP_PIXEL_ARCSEC))
         icrs = coord.icrs
-        params = {
-            "ra_deg": float(icrs.ra.deg),
-            "dec_deg": float(icrs.dec.deg),
-            "size_px": npix,
-            "filter": filt,
-        }
-        dest = output_path(
-            self.name, f"hapcut_{filt}", params, ".fits", coord=coord, out_dir=out_dir
-        )
-        with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+        work_dir = output_dir(out_dir) / self.name
+        work_dir.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=work_dir) as tmp:
             # HAPcut does not create its output directory; tmp exists.
             manifest = self._call(
                 "HAPcut download", self.hapcut.download_cutouts, icrs, size=npix, path=tmp
@@ -436,12 +444,24 @@ class Mast(Archive):
                     f"({icrs.ra.deg:.5f}, {icrs.dec.deg:+.5f})."
                 )
             by_filter = {_hap_filter(p): p for p in paths}
+            if filt is None:
+                preferred = [f for f in HST_FILTER_PREFERENCE if f in by_filter]
+                filt = preferred[0] if preferred else sorted(by_filter)[0]
             if filt not in by_filter:
                 raise InvalidQueryError(
                     f"No HST {filt} data here. Available: "
                     f"{', '.join(sorted(by_filter))} (band='HST:<filter>')."
                 )
             chosen = by_filter[filt]
+            params = {
+                "ra_deg": float(icrs.ra.deg),
+                "dec_deg": float(icrs.dec.deg),
+                "size_px": npix,
+                "filter": filt,
+            }
+            dest = output_path(
+                self.name, f"hapcut_{filt}", params, ".fits", coord=coord, out_dir=out_dir
+            )
             shutil.move(str(chosen), dest)
         notes = []
         others = sorted(set(by_filter) - {filt})

@@ -370,6 +370,7 @@ def test_start_slurm_job(monkeypatch: pytest.MonkeyPatch, source_file: Path) -> 
         return subprocess.CompletedProcess(cmd, 0, stdout="RUNNING\n", stderr="")
 
     monkeypatch.setattr(jobs.subprocess, "run", fake_run)
+    monkeypatch.setattr(jobs, "_node_local", lambda path: False)  # pytest tmp dirs are local
     monkeypatch.setenv("AGENTIC_ASTRONOMER_LAUNCHER", "slurm")
     monkeypatch.setenv("AGENTIC_ASTRONOMER_SLURM_ARGS", "-p cpu-short -t 01:00:00")
     status = jobs.start_job(
@@ -486,3 +487,204 @@ def test_preview_table(tmp_path: Path) -> None:
         preview_table(path, columns=["zzz"])
     with pytest.raises(InvalidQueryError, match="not found"):
         preview_table(tmp_path / "none.ecsv")
+
+
+# --- target-cutouts ------------------------------------------------------------------------
+
+
+class SouthArchive(CutoutArchive):
+    name = "fake-south"
+    _coverage = DecRange(-90, 0, "southern sky")
+
+
+@pytest.fixture
+def target_archives(fake_archives: None) -> Iterator[None]:
+    register(SouthArchive)
+    yield
+
+
+def test_target_cutouts_skips_uncovered_and_stops_at_max(target_archives: None) -> None:
+    from agentic_astronomer.core.target import TargetSpec, run_target_cutouts
+
+    spec = TargetSpec(
+        target="10 20",
+        size_arcsec=8,
+        max_images=2,
+        candidates=[
+            ["fake-south", "V"],
+            ["fake-cutouts", "V"],
+            ["fake-nocutouts", "V"],
+            ["fake-cutouts", "R"],
+            ["fake-cutouts", "I"],
+        ],
+    )
+    summary = run_target_cutouts(spec)
+    assert [i["label"] for i in summary.images] == ["fake-cutouts V", "fake-cutouts R"]
+    assert summary.skipped[0] == "fake-south V: outside the footprint"
+    assert "fake-nocutouts V: no cutouts" in summary.skipped
+    folder = summary.folder
+    assert (folder / "01_fake-cutouts_V.fits").exists()
+    assert (folder / "01_fake-cutouts_V.fits.provenance.json").exists()
+    assert (folder / "mosaic.png").exists()
+    assert (folder / "CITATIONS.txt").read_text().startswith("Cite the fake")
+    assert json.loads((folder / "summary.json").read_text())["images"][1]["band"] == "R"
+    assert not list(folder.glob(".work-*"))
+
+
+def test_target_cutouts_nothing_covers(target_archives: None) -> None:
+    from agentic_astronomer.core.errors import OutsideCoverageError
+    from agentic_astronomer.core.target import TargetSpec, run_target_cutouts
+
+    with pytest.raises(OutsideCoverageError, match="No archive returned an image"):
+        run_target_cutouts(TargetSpec(target="10 20", candidates=[["fake-south", "V"]]))
+    with pytest.raises(InvalidQueryError):
+        run_target_cutouts(TargetSpec(target="10 20", max_images=0))
+
+
+def test_target_job_in_process(target_archives: None, tmp_path: Path) -> None:
+    job_dir = tmp_path / "tjob"
+    job_dir.mkdir()
+    spec = {
+        "target": "10 20",
+        "size_arcsec": 8,
+        "max_images": 1,
+        "candidates": [["fake-cutouts", "V"]],
+    }
+    (job_dir / "spec.json").write_text(json.dumps({"kind": "target-cutouts", "spec": spec}))
+    assert jobs.run_job(job_dir) == 0
+    status = json.loads((job_dir / "status.json").read_text())
+    assert status["state"] == "done"
+    assert status["result"]["images"][0]["archive"] == "fake-cutouts"
+
+
+def test_large_image_is_downsampled_for_display(tmp_path: Path) -> None:
+    from astropy.io import fits
+
+    path = tmp_path / "big.fits"
+    data = np.ones((5000, 3000), dtype=np.float32)
+    data[:, :1500] = np.nan  # all-NaN blocks must not break the averaging
+    fits.PrimaryHDU(data).writeto(path)
+    image = load_image(path)
+    assert image.shape == (1666, 1000)  # factor 3
+    assert image.dtype == np.float32
+    assert np.isnan(image[:, :400]).all() and (image[:, 600:] == 1).all()
+    png = render_png(path)
+    from PIL import Image
+
+    assert max(Image.open(png).size) <= 2048
+    result = ImageResult.from_fits(path)
+    assert result.shape == (5000, 3000)
+    assert result.stats["nan_fraction"] == pytest.approx(0.5, abs=0.01)
+
+
+def test_discover_surveys_spreads_over_regimes(monkeypatch: pytest.MonkeyPatch) -> None:
+    import requests
+
+    from agentic_astronomer.core.target import discover_surveys
+
+    records = [
+        {
+            "ID": "CDS/P/HLA/B",
+            "hips_tile_format": "png fits",
+            "hips_pixel_scale": "1.4E-5",
+            "obs_regime": "Optical",
+        },
+        {
+            "ID": "CDS/P/HLA/V",
+            "hips_tile_format": "fits",
+            "hips_pixel_scale": "1.4E-5",
+            "obs_regime": "Optical",
+        },
+        {
+            "ID": "CDS/P/DSS2/red",
+            "hips_tile_format": "fits",
+            "hips_pixel_scale": "2.2E-4",
+            "obs_regime": "Optical",
+        },
+        {
+            "ID": "CDS/P/2MASS/K",
+            "hips_tile_format": "fits",
+            "hips_pixel_scale": "2.2E-4",
+            "obs_regime": "Infrared",
+        },
+        {
+            "ID": "ESAVO/P/XMM/EPIC",
+            "hips_tile_format": "fits",
+            "hips_pixel_scale": "1E-3",
+            "obs_regime": "X-ray",
+        },
+        {
+            "ID": "CDS/P/colour-only",
+            "hips_tile_format": "png",
+            "hips_pixel_scale": "1E-6",
+            "obs_regime": "Optical",
+        },
+    ]
+
+    class Response:
+        def raise_for_status(self) -> None: ...
+
+        def json(self) -> list[dict[str, str]]:
+            return records
+
+    monkeypatch.setattr(requests, "get", lambda *a, **k: Response())
+    picked = discover_surveys(SkyCoord(10 * u.deg, 20 * u.deg), limit=4)
+    # one per family, regimes interleaved, finest first, PNG-only surveys skipped
+    assert picked == ["CDS/P/HLA/B", "CDS/P/2MASS/K", "ESAVO/P/XMM/EPIC", "CDS/P/DSS2/red"]
+
+
+def test_slurm_job_refuses_node_local_output(
+    source_file: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(jobs.subprocess, "run", lambda *a, **k: pytest.fail("must not submit"))
+    spec = {
+        "sources": str(source_file),
+        "archive": "gaia",
+        "size_arcsec": 10,
+        "out_dir": "/tmp/agent-scratch/out",
+    }
+    with pytest.raises(InvalidQueryError, match="node-local"):
+        jobs.start_job("batch-cutouts", spec, launcher="slurm")
+
+
+class StackOnlyArchive(CutoutArchive):
+    """Like Euclid at M81: only an observation stack covers the target."""
+
+    name = "fake-stacks"
+
+    def cutout(
+        self,
+        coord: SkyCoord,
+        size_arcsec: float,
+        *,
+        band: str | None = None,
+        out_dir: Path | None = None,
+        allow_stacks: bool = True,
+    ) -> ImageResult:
+        from dataclasses import replace
+
+        from agentic_astronomer.core.errors import ArchiveUnavailableError
+
+        if not allow_stacks:
+            raise ArchiveUnavailableError("only an observation stack; pass allow_stacks=True")
+        result = super().cutout(coord, size_arcsec, band=band, out_dir=out_dir)
+        return replace(result, notes=("cutout is from observation stack 4280",))
+
+
+def test_target_cutouts_skips_stacks_unless_allowed(target_archives: None) -> None:
+    from agentic_astronomer.core.target import STACK_LABEL, TargetSpec, run_target_cutouts
+
+    register(StackOnlyArchive)
+    candidates = [["fake-stacks", "V"], ["fake-cutouts", "V"]]
+    default = run_target_cutouts(
+        TargetSpec(target="10 20", size_arcsec=8, name="no-stacks", candidates=candidates)
+    )
+    assert [i["archive"] for i in default.images] == ["fake-cutouts"]
+    assert "fake-stacks V: ArchiveUnavailableError" in default.skipped[0]
+    allowed = run_target_cutouts(
+        TargetSpec(
+            target="10 20", size_arcsec=8, name="stacks", candidates=candidates, allow_stacks=True
+        )
+    )
+    assert allowed.images[0]["label"] == "fake-stacks V" + STACK_LABEL
+    assert allowed.images[1]["label"] == "fake-cutouts V"

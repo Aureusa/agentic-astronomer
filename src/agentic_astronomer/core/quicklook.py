@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import math
 import random
+import warnings
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -20,31 +21,56 @@ from astropy.io import fits
 
 from agentic_astronomer.core.errors import InvalidQueryError
 
+MAX_RENDER_PX = 2048
+"""Images larger than this (per side) are block-averaged before rendering."""
 STRETCHES = ("asinh", "linear", "log", "sqrt")
 MAX_TILES = 100
 LABEL_HEIGHT = 14
 
 
-def load_image(path: str | Path) -> np.ndarray[Any, Any]:
-    """2-D float image from a FITS file: the first image HDU; a TESS target pixel file or a
-    cube gives its median over the first axis."""
-    with fits.open(path, memmap=False) as hdul:
+def _block_mean(data: Any, factor: int) -> np.ndarray[Any, Any]:
+    """Average ``factor`` x ``factor`` blocks, reading a few rows at a time (works on
+    memory-mapped data without loading the whole image)."""
+    ny, nx = (data.shape[0] // factor) * factor, (data.shape[1] // factor) * factor
+    out = np.empty((ny // factor, nx // factor), dtype=np.float32)
+    with np.errstate(all="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)  # all-NaN blocks
+        for row in range(ny // factor):
+            block = np.asarray(data[row * factor : (row + 1) * factor, :nx], dtype=np.float32)
+            out[row] = np.nanmean(block.reshape(factor, nx // factor, factor), axis=(0, 2))
+    return out
+
+
+def load_image(path: str | Path, *, max_px: int = MAX_RENDER_PX) -> np.ndarray[Any, Any]:
+    """2-D float32 image for display, block-averaged to at most ``max_px`` per side.
+
+    The first image HDU is used; a TESS target pixel file or a cube gives the median over
+    its first axis. Large images are read memory-mapped and averaged in row chunks, so
+    memory stays small whatever the cutout size.
+    """
+    with fits.open(path, memmap=True) as hdul:
         for hdu in hdul:
             if (
                 isinstance(hdu, fits.BinTableHDU)
                 and hdu.columns is not None
                 and ("FLUX" in hdu.columns.names)
             ):
-                cube = np.asarray(hdu.data["FLUX"], dtype=float)
-                with np.errstate(all="ignore"):
-                    return np.asarray(np.nanmedian(cube, axis=0))
-            if hdu.is_image and hdu.data is not None and np.asarray(hdu.data).ndim >= 2:
-                data = np.asarray(hdu.data, dtype=float)
+                cube = np.asarray(hdu.data["FLUX"], dtype=np.float32)
+                with np.errstate(all="ignore"), warnings.catch_warnings():
+                    warnings.simplefilter("ignore", RuntimeWarning)
+                    data: Any = np.nanmedian(cube, axis=0)
+                break
+            if hdu.is_image and hdu.data is not None and hdu.data.ndim >= 2:
+                data = hdu.data
                 while data.ndim > 2:
-                    with np.errstate(all="ignore"):
-                        data = np.nanmedian(data, axis=0)
-                return data
-    raise InvalidQueryError(f"{path} has no image data to show.")
+                    data = data[data.shape[0] // 2]  # middle plane of a cube
+                break
+        else:
+            raise InvalidQueryError(f"{path} has no image data to show.")
+        factor = max(1, math.ceil(max(data.shape) / max_px))
+        if factor > 1:
+            return _block_mean(data, factor)
+        return np.array(data, dtype=np.float32)
 
 
 def stretch(

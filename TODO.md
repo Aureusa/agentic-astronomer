@@ -190,6 +190,48 @@ thousands of tool calls. Keep the tool surface small and generic (parameterized 
       "1000 VIS cutouts from this catalogue file", "inspect 50 of them".
       Verified so far by hand on 2026-11-30: DR1 cone search -> its table as source list ->
       40 VIS cutouts through a Slurm job (12.5 s) -> mosaic -> citations.
+      First headless agent test (2026-11-30, Claude Code `-p` with only this MCP server):
+      "Download M81 from Euclid DR1 and display it" -> the agent checked coverage first,
+      found M81 (RA 148.89, Dec +69.07) is outside the DR1 and Q1 footprints, did not query,
+      and offered alternatives. 3 turns, 18 s.
+- [x] Re-test "download M81 from Euclid DR1 and display it". The first answer ("outside")
+      was our bug: the DR1 footprint was built from MER tiles only, and the MER tile on M81
+      (102160785) is missing from DR1. Fixed: the footprint now includes the observation
+      stacks, and cutouts fall back to a stack when no MER tile contains the position (tiles
+      are now checked against their outlines, not just the nearest centre). Re-test: the
+      agent got a 600" VIS cutout of M81 from stack 4280.
+- [x] `quicklook` crashed the MCP server on an 8170x8170 cutout (memory on the login node).
+      Fixed: memory-mapped reading, block-averaging to <= 2048 px, stats from a subsample.
+
+### 3c. Multi-archive cutouts of one target (requested)
+
+- [x] "Download M81 from all archives that have it (at most 10 images) and show them":
+      a job kind `target-cutouts` that, for one target, checks coverage in every archive with
+      cutouts, picks up to `max_images` (default 10) archive/band combinations that cover it
+      (e.g. Euclid VIS when covered, HST via MAST, DSS2, 2MASS, Pan-STARRS, WISE, GALEX via
+      hips2fits), makes a cutout of each, then a labelled mosaic and a citations file. It runs
+      as a background job (local or Slurm) started by the agent, not as many tool calls.
+      Expose it as CLI `target-cutouts` and MCP `start_target_cutouts`; the
+      `multiwavelength-lookup` skill uses it.
+      Agent test (2026-11-30): it chose 1200" itself, started the job through Slurm; 10 images
+      in 89 s (Euclid DR1 VIS, HST F814W, Pan-STARRS r/g, DSS2 red/blue, 2MASS K/J, WISE W1,
+      GALEX NUV) with mosaic and citations.
+- [x] `discover=True`: hundreds of HiPS surveys cover a famous object (475 for M81), so after
+      Euclid and HST, pick surveys round-robin over wavelength regimes, finest first, one per
+      family; `max_images` still caps the number fetched.
+- [x] Background jobs refuse node-local `out_dir` (`/tmp`, `$TMPDIR`) with the Slurm launcher:
+      the test agent put results in its `/tmp` scratchpad and the Slurm job wrote them on the
+      compute node. The server instructions now say to leave `out_dir` unset.
+- [x] `target-cutouts` skips Euclid observation stacks unless `allow_stacks=True` (their
+      per-quadrant sky levels look like a patchwork around M81); when used, the mosaic label
+      says "(obs. stack, no MER)". A direct `get_cutout` still falls back, with a note.
+- [x] Euclid cutouts retry once: the ESA cutout service intermittently returns HTTP 500
+      "CTYPE1 not found" on NISP stacks.
+- [ ] Default cutout size from the object's size (e.g. 1.2 x SIMBAD `galdim_majaxis`) when the
+      user gives none; currently 300" for `target-cutouts`, and the agent picks for
+      `get_cutout`. Needs SIMBAD (down on 2026-11-30) to verify.
+- [ ] Colour HiPS (e.g. `CDS/P/PanSTARRS/DR1/color-z-zg-g`) for quick-look PNGs: hips2fits can
+      return PNG/JPEG for colour surveys; the agent suggested a Pan-STARRS colour view of M81.
 
 ## Phase 4 — Skills
 
@@ -202,6 +244,8 @@ Phase 3, to fix failures actually seen in agent transcripts, not guessed ones.
 - [ ] `skills/inspect-cutouts/` — visual inspection with the quick-look tool: sample, mosaic,
       stretch choices, flag empty / saturated / edge / artefact cutouts. Study-specific
       reference files (e.g. strong lenses, mergers, low-surface-brightness) with what to look for.
+      Started: `reference/artefacts.md` (Euclid observation-stack patchwork, Pan-STARRS
+      over-subtraction near large galaxies, HST footprint edges, TESS pixels).
 - [ ] `skills/multiwavelength-lookup/` — given a target: resolve, check which archives
       cover it, fetch a quick cutout per survey, summarize coverage.
 - [ ] `skills/archive-etiquette/` — slimmed down once the server instructions carry the basics:
