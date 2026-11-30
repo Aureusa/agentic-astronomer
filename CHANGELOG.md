@@ -39,6 +39,20 @@ All notable changes to this project are documented here. The format follows
     `Archive.check_coverage(coord, radius_arcsec)` and `check_coverage_all(...)` classify
     a position or cone as inside / partial / outside / unknown with an actionable message.
     New dependency: `mocpy`.
+- Archives (Phase 2, part 1):
+  - `euclid-dr1` (Euclid DR1-Foundation, released 2026-11-12) and `euclid-q1`: cone search
+    on the MER catalogue, ADQL, VIS / NISP Y-J-H cutouts from the MER mosaics, optional
+    login, coverage maps (Q1 from the CDS MOCServer; DR1 built from the MER tile outlines),
+    DOI-based citations.
+  - `gaia` (Gaia DR3): cone search and ADQL, failing over from the ESA Gaia Archive to the
+    AIP mirror.
+  - `archives.tap.TapArchive`: generic pyvo TAP archive with endpoint failover; a new TAP
+    archive is mostly configuration.
+  - Data methods check coverage first (`OutsideCoverageError` with an explanation) and
+    attach `notes` to results (partial coverage, mirror used).
+  - Health checks read the IVOA VOSI availability document instead of trusting HTTP 200.
+  - `core.output`: deterministic output paths under `$AGENTIC_ASTRONOMER_OUTPUT`
+    (default `./agentic-astronomer-data`).
 - Offline tests for all of the above; sockets are blocked unless `--remote` is given.
 - Repository skeleton (Phase 0): `agentic_astronomer` package layout, `pyproject.toml`
   (hatchling), console scripts `agentic-astronomer` and `agentic-astronomer-mcp`,

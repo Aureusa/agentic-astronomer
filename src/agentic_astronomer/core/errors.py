@@ -44,3 +44,18 @@ class AuthenticationRequiredError(AgenticAstronomerError):
 
 class AuthenticationFailedError(AgenticAstronomerError):
     """The archive rejected the credentials, or its login service failed."""
+
+
+class OutsideCoverageError(AgenticAstronomerError):
+    """The requested position is outside the archive's sky coverage."""
+
+
+class InvalidQueryError(AgenticAstronomerError, ValueError):
+    """The query is malformed or refers to unknown tables/columns."""
+
+
+def short_message(exc: BaseException, limit: int = 200) -> str:
+    """First line of an exception message, shortened (service errors run to many lines)."""
+    lines = str(exc).strip().splitlines()
+    text = lines[0].rstrip(":") if lines else ""
+    return text if len(text) <= limit else text[: limit - 3] + "..."

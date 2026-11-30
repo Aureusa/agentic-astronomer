@@ -109,5 +109,7 @@ def test_auth_status_lists_only_login_archives(
 ) -> None:
     assert cli.main(["auth-status"], store=store) == 0
     statuses = json.loads(capsys.readouterr().out)
-    assert {s["archive"] for s in statuses} == {"pw-archive", "token-archive"}
+    names = {s["archive"] for s in statuses}
+    assert {"pw-archive", "token-archive"} <= names
+    assert "gaia" not in names  # no login needed
     assert all(s["credentials_found"] is False for s in statuses)

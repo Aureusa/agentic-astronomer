@@ -26,12 +26,13 @@ from typing import Any, ClassVar
 from astropy.coordinates import SkyCoord
 
 from agentic_astronomer.core.auth import AuthMethod, Credentials, CredentialStore, env_var_names
-from agentic_astronomer.core.coverage import Coverage, CoverageCheck
+from agentic_astronomer.core.coverage import Coverage, CoverageCheck, CoverageStatus
 from agentic_astronomer.core.errors import (
     AgenticAstronomerError,
     AuthenticationFailedError,
     AuthenticationRequiredError,
     CapabilityNotSupportedError,
+    OutsideCoverageError,
 )
 from agentic_astronomer.core.limits import DEFAULT_MAX_ROWS
 from agentic_astronomer.core.results import ImageResult, TableResult
@@ -120,6 +121,21 @@ class Archive(ABC):
         """Is ``coord`` (plus a cone of ``radius_arcsec``) inside this archive's footprint?"""
         result = self.coverage().check(coord, radius_arcsec)
         return replace(result, archive=self.name, message=f"{self.name}: {result.message}")
+
+    def _require_coverage(self, coord: SkyCoord, radius_arcsec: float = 0.0) -> tuple[str, ...]:
+        """Raise ``OutsideCoverageError`` if outside; return notes worth passing on.
+
+        Data methods call this before querying, so an empty answer is explained instead
+        of silently returned. Partial or unknown coverage only produces a note.
+        """
+        check = self.check_coverage(coord, radius_arcsec)
+        if check.status is CoverageStatus.OUTSIDE:
+            raise OutsideCoverageError(check.message)
+        if check.status is CoverageStatus.PARTIAL:
+            return (check.message,)
+        if check.status is CoverageStatus.UNKNOWN and self.coverage().kind != "pointed":
+            return (check.message,)
+        return ()
 
     # Authentication
 

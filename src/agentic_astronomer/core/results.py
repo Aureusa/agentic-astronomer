@@ -39,6 +39,8 @@ class TableResult:
     max_rows: int | None = None
     archive: str | None = None
     provenance_path: Path | None = None
+    notes: tuple[str, ...] = ()
+    """Things the reader should know, e.g. 'served by a mirror' or 'partial coverage'."""
 
     def summary(self) -> dict[str, Any]:
         shown = self.columns[:MAX_COLUMNS_IN_SUMMARY]
@@ -59,6 +61,8 @@ class TableResult:
             out["archive"] = self.archive
         if self.provenance_path:
             out["provenance"] = str(self.provenance_path)
+        if self.notes:
+            out["notes"] = list(self.notes)
         return out
 
     @classmethod
@@ -131,6 +135,7 @@ class ImageResult:
     stats: dict[str, float | None] = field(default_factory=dict)
     archive: str | None = None
     provenance_path: Path | None = None
+    notes: tuple[str, ...] = ()
 
     def summary(self) -> dict[str, Any]:
         out: dict[str, Any] = {
@@ -151,6 +156,8 @@ class ImageResult:
             out["archive"] = self.archive
         if self.provenance_path:
             out["provenance"] = str(self.provenance_path)
+        if self.notes:
+            out["notes"] = list(self.notes)
         return out
 
     @classmethod

@@ -16,7 +16,7 @@ from agentic_astronomer.archives.base import Archive, Capability
 from agentic_astronomer.core.coverage import CoverageCheck, CoverageStatus
 from agentic_astronomer.core.errors import UnknownArchiveError
 
-BUILTIN_MODULES: tuple[str, ...] = ()
+BUILTIN_MODULES: tuple[str, ...] = ("euclid", "gaia")
 """Modules under ``agentic_astronomer.archives`` that register built-in backends."""
 
 _classes: dict[str, type[Archive]] = {}

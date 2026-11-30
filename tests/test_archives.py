@@ -148,7 +148,9 @@ def test_list_archives_filters_by_capability() -> None:
     register(CutoutArchive)
     names = [a["name"] for a in list_archives()]
     assert {"dummy", "cutouts"} <= set(names)
-    assert [a["name"] for a in list_archives("cutout")] == ["cutouts"]
+    cutout_names = [a["name"] for a in list_archives("cutout")]
+    assert "cutouts" in cutout_names
+    assert "dummy" not in cutout_names
 
 
 def test_check_coverage_names_the_archive() -> None:
@@ -186,4 +188,5 @@ def test_check_coverage_all_orders_best_first() -> None:
     kept = {c.archive for c in check_coverage_all(south, include_outside=False)}
     assert "cutouts" not in kept
     only_cutout = [c.archive for c in check_coverage_all(south, capability="cutout")]
-    assert only_cutout == ["cutouts"]
+    assert "cutouts" in only_cutout
+    assert "dummy" not in only_cutout

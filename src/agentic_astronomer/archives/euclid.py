@@ -1,0 +1,379 @@
+"""Euclid at the ESA Euclid Science Archive: DR1 (default) and Q1.
+
+- Catalogues (cone search, ADQL) go through the archive's standard TAP service with
+  pyvo. astroquery's ``Euclid.launch_job`` logs and swallows errors (returns ``None``),
+  so it cannot tell a bad query from an outage.
+- Cutouts and login use astroquery's ``Euclid`` client (cutout service).
+
+Releases (verified against the archive's TAP_SCHEMA, 2026-11-30):
+
+- DR1 (DR1-Foundation, released 2026-11-12), schema ``dr1``. The MER catalogue is split:
+  ``mer_catalogue_wide_survey`` (the Wide Survey, ~888 M rows) is used for cone
+  searches; ``mer_catalogue_{wide_mode,deep_mode,deep_survey,deep_visits}`` hold the
+  Deep and calibration fields in other processing modes (query them with ADQL).
+- Q1 (2025), schema ``q1``, catalogue ``q1.mer_catalogue``.
+
+astroquery's default table for the public environment, ``catalogue.mer_catalogue``,
+no longer exists, so tables are always named explicitly here.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, ClassVar
+
+import numpy as np
+from astropy import units as u
+from astropy.coordinates import SkyCoord
+
+from agentic_astronomer.archives._common import finish_image
+from agentic_astronomer.archives.base import Capability
+from agentic_astronomer.archives.registry import register
+from agentic_astronomer.archives.tap import ServiceFactory, TapArchive, TapEndpoint
+from agentic_astronomer.core.auth import AuthMethod, Credentials
+from agentic_astronomer.core.coverage import Coverage, MOCCoverage
+from agentic_astronomer.core.errors import (
+    ArchiveUnavailableError,
+    AuthenticationFailedError,
+    InvalidQueryError,
+    short_message,
+)
+from agentic_astronomer.core.limits import DEFAULT_MAX_CUTOUT_ARCSEC
+from agentic_astronomer.core.output import output_path
+from agentic_astronomer.core.results import ImageResult
+
+TAP_URL = "https://eas.esac.esa.int/tap-server/tap"
+
+BANDS: dict[str, tuple[str, str]] = {
+    # band name -> (filter_name in mosaic_product, instrument for the cutout service)
+    "VIS": ("VIS", "VIS"),
+    "NIR_Y": ("NIR_Y", "NISP"),
+    "NIR_J": ("NIR_J", "NISP"),
+    "NIR_H": ("NIR_H", "NISP"),
+}
+BAND_ALIASES = {
+    "Y": "NIR_Y",
+    "J": "NIR_J",
+    "H": "NIR_H",
+    "IE": "VIS",
+    "YE": "NIR_Y",
+    "JE": "NIR_J",
+    "HE": "NIR_H",
+}
+
+
+def normalise_band(band: str | None) -> str:
+    key = (band or "VIS").strip().upper().replace("-", "_")
+    key = BAND_ALIASES.get(key, key)
+    if key not in BANDS:
+        raise InvalidQueryError(
+            f"Unknown Euclid band {band!r}. Use one of: {', '.join(BANDS)} "
+            "(Y, J, H are accepted as short forms)."
+        )
+    return key
+
+
+@dataclass(frozen=True)
+class EuclidRelease:
+    key: str
+    label: str
+    schema: str
+    catalogue_table: str
+    mosaic_table: str
+    doi: str
+    year: int
+    other_catalogues: tuple[str, ...] = ()
+
+
+DR1 = EuclidRelease(
+    key="dr1",
+    label="Euclid DR1",
+    schema="dr1",
+    catalogue_table="dr1.mer_catalogue_wide_survey",
+    mosaic_table="dr1.mosaic_product",
+    doi="https://doi.org/10.57780/esa-d079c51",
+    year=2026,
+    other_catalogues=(
+        "dr1.mer_catalogue_wide_mode",
+        "dr1.mer_catalogue_deep_mode",
+        "dr1.mer_catalogue_deep_survey",
+        "dr1.mer_catalogue_deep_visits",
+    ),
+)
+Q1 = EuclidRelease(
+    key="q1",
+    label="Euclid Q1",
+    schema="q1",
+    catalogue_table="q1.mer_catalogue",
+    mosaic_table="q1.mosaic_product",
+    doi="https://doi.org/10.57780/esa-2853f3b",
+    year=2025,
+)
+
+
+def build_footprint_moc(
+    mosaic_table: str,
+    *,
+    filter_name: str = "VIS",
+    max_depth: int = 10,
+    tap_url: str = TAP_URL,
+) -> Path:
+    """MOC of all MER tiles of a release (union of the tile outlines), as a temp FITS file.
+
+    Used for DR1 until CDS publishes a DR1 MOC. Takes a few seconds; the result is cached.
+    """
+    import pyvo
+    from mocpy import MOC
+
+    service = pyvo.dal.TAPService(tap_url)
+    table = service.search(
+        f"SELECT stc_s FROM {mosaic_table} WHERE filter_name = '{filter_name}'",
+        maxrec=1_000_000,
+    ).to_table()
+    polygons = []
+    for stc in table["stc_s"]:
+        values = [float(v) for v in str(stc).split("J2000", 1)[1].split()]
+        polygons.append(SkyCoord(np.array(values[0::2]) * u.deg, np.array(values[1::2]) * u.deg))
+    if not polygons:
+        raise ArchiveUnavailableError(f"No tiles found in {mosaic_table}")
+    mocs = MOC.from_polygons(polygons, max_depth=max_depth)
+    moc = mocs[0].union(*mocs[1:]) if len(mocs) > 1 else mocs[0]
+    fd, name = tempfile.mkstemp(suffix=".fits")
+    os.close(fd)
+    moc.save(name, format="fits", overwrite=True)
+    return Path(name)
+
+
+class EuclidArchive(TapArchive):
+    """Shared implementation; subclasses pick a release."""
+
+    euclid_release: ClassVar[EuclidRelease]
+    capabilities = frozenset({Capability.CONE_SEARCH, Capability.CUTOUT, Capability.ADQL})
+    bands = tuple(BANDS)
+    endpoints = (TapEndpoint("ESA Euclid Science Archive", TAP_URL),)
+    ra_column = "right_ascension"
+    dec_column = "declination"
+    default_columns = (
+        "object_id",
+        "right_ascension",
+        "declination",
+        "flux_vis_psf",
+        "fluxerr_vis_psf",
+        "flux_y_templfit",
+        "flux_j_templfit",
+        "flux_h_templfit",
+        "fluxerr_h_templfit",
+        "point_like_prob",
+        "spurious_flag",
+        "det_quality_flag",
+        "vis_det",
+        "kron_radius",
+        "ellipticity",
+        "segmentation_area",
+        "mumax_minus_mag",
+    )
+    max_cutout_arcsec: ClassVar[float] = DEFAULT_MAX_CUTOUT_ARCSEC
+
+    auth_method = AuthMethod.PASSWORD
+    auth_required = False
+    auth_host = "eas.esac.esa.int"
+    auth_signup_url = "https://eas.esac.esa.int/sas/"
+
+    def __init__(
+        self,
+        *,
+        client: Any = None,
+        service_factory: ServiceFactory | None = None,
+        coverage: Coverage | None = None,
+    ) -> None:
+        super().__init__(service_factory)
+        self._client = client
+        self._coverage = coverage or self._default_coverage()
+
+    # Release-specific bits
+
+    @classmethod
+    def _default_coverage(cls) -> Coverage:
+        raise NotImplementedError
+
+    @property
+    def release(self) -> str:  # type: ignore[override]
+        return self.euclid_release.label
+
+    @property
+    def cone_table(self) -> str:  # type: ignore[override]
+        return self.euclid_release.catalogue_table
+
+    def coverage(self) -> Coverage:
+        return self._coverage
+
+    def citation(self) -> str:
+        r = self.euclid_release
+        return (
+            f"This work has made use of the {r.label} data from the Euclid mission of the "
+            f"European Space Agency (ESA), {r.year}, {r.doi}. Please also cite the "
+            f"{r.label} papers describing the data products used."
+        )
+
+    # astroquery client (cutouts, login)
+
+    @property
+    def client(self) -> Any:
+        if self._client is None:
+            from astroquery.esa.euclid import EuclidClass
+
+            self._client = EuclidClass(environment="PDR")
+        return self._client
+
+    def _login(self, credentials: Credentials) -> None:
+        # astroquery logs login failures instead of raising, so check the result.
+        self.client.login(user=credentials.username, password=credentials.password)
+        if getattr(self.client, "_TapPlus__isLoggedIn", True) is False:
+            raise AuthenticationFailedError(
+                f"Login to '{self.name}' as '{credentials.username}' was rejected by the "
+                "ESA Euclid archive. If the password is wrong, a person should re-run "
+                f"`agentic-astronomer login {self.name}` in a terminal."
+            )
+
+    def _logout(self) -> None:
+        self.client.logout()
+
+    # Cutouts
+
+    def _find_tile(self, coord: SkyCoord, filter_name: str) -> dict[str, Any]:
+        """The mosaic whose centre is nearest to ``coord`` (latest version first)."""
+        icrs = coord.icrs
+        ra, dec = float(icrs.ra.deg), float(icrs.dec.deg)
+        adql = (
+            "SELECT TOP 5 tile_index, file_path, file_name, data_set_release, creation_date, "
+            f"DISTANCE(POINT('ICRS', ra, dec), POINT('ICRS', {ra!r}, {dec!r})) AS dist "
+            f"FROM {self.euclid_release.mosaic_table} "
+            f"WHERE filter_name = '{filter_name}' "
+            f"AND 1 = CONTAINS(POINT('ICRS', ra, dec), CIRCLE('ICRS', {ra!r}, {dec!r}, 0.5)) "
+            "ORDER BY dist ASC, data_set_release DESC, creation_date DESC"
+        )
+        table, _, _ = self.run_adql(adql, 5)
+        if len(table) == 0:
+            raise ArchiveUnavailableError(
+                f"No {self.euclid_release.label} {filter_name} mosaic found near "
+                f"({ra:.5f}, {dec:+.5f}). The position may be in a gap between tiles or "
+                "lack this band; try another band or check_coverage."
+            )
+        row = table[0]
+        return {
+            name: (row[name].item() if hasattr(row[name], "item") else row[name])
+            for name in table.colnames
+        }
+
+    def cutout(
+        self,
+        coord: SkyCoord,
+        size_arcsec: float,
+        *,
+        band: str | None = None,
+        out_dir: Path | None = None,
+    ) -> ImageResult:
+        """Square-ish cutout of side ``size_arcsec`` from the MER mosaic covering ``coord``."""
+        band_key = normalise_band(band)
+        if not 0 < size_arcsec <= self.max_cutout_arcsec:
+            raise InvalidQueryError(
+                f"size_arcsec must be > 0 and <= {self.max_cutout_arcsec:g}, got {size_arcsec:g}."
+            )
+        notes = list(self._require_coverage(coord))
+        self.ensure_login()
+        filter_name, instrument = BANDS[band_key]
+        tile = self._find_tile(coord, filter_name)
+        server_file = f"{tile['file_path']}/{tile['file_name']}"
+        params = {
+            "ra_deg": float(coord.icrs.ra.deg),
+            "dec_deg": float(coord.icrs.dec.deg),
+            "size_arcsec": float(size_arcsec),
+            "band": band_key,
+        }
+        dest = output_path(
+            self.name, f"cutout_{band_key}", params, ".fits", coord=coord, out_dir=out_dir
+        )
+        # A fresh directory per call: astroquery returns every file in the output
+        # directory when the download is compressed.
+        with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
+            try:
+                files = self.client.get_cutout(
+                    file_path=server_file,
+                    instrument=instrument,
+                    id=str(tile["tile_index"]),
+                    coordinate=coord.icrs,
+                    radius=(size_arcsec / 2) * u.arcsec,
+                    output_file=str(Path(tmp) / "cutout.fits"),
+                )
+            except Exception as exc:
+                raise ArchiveUnavailableError(
+                    f"Euclid cutout service failed ({type(exc).__name__}: "
+                    f"{short_message(exc)}). Try again later or check archive_status."
+                ) from exc
+            fits_files = [Path(f) for f in (files or []) if re.search(r"\.fits?$", str(f))]
+            if not fits_files:
+                raise ArchiveUnavailableError(
+                    "The Euclid cutout service returned no file (astroquery logs the "
+                    "reason instead of raising). Try again later or check archive_status."
+                )
+            shutil.move(str(fits_files[0]), dest)
+        return finish_image(
+            self,
+            dest,
+            band=band_key,
+            query={
+                "cutout_service": "astroquery.esa.euclid.get_cutout",
+                **params,
+                "file_path": server_file,
+                "tile_index": tile["tile_index"],
+            },
+            service_url=TAP_URL,
+            release=self.release,
+            notes=notes,
+            extra={"tile": tile},
+        )
+
+
+@register
+class EuclidDR1(EuclidArchive):
+    name = "euclid-dr1"
+    title = "Euclid DR1 (ESA)"
+    description = (
+        "Euclid Data Release 1 (DR1-Foundation, 2026): VIS and NISP Y/J/H imaging and the "
+        "MER catalogue of the Wide Survey (~2,000 deg2) plus the Euclid Deep Fields. Cone "
+        "search uses dr1.mer_catalogue_wide_survey; Deep-field catalogues "
+        "(dr1.mer_catalogue_deep_*) are available through ADQL."
+    )
+    euclid_release = DR1
+
+    @classmethod
+    def _default_coverage(cls) -> Coverage:
+        return MOCCoverage(
+            "Euclid DR1 MER tiles: Wide Survey plus Deep and calibration fields, "
+            "about 2,400 deg2 (built from the tile outlines)",
+            url=f"{TAP_URL}#footprint={DR1.mosaic_table}:VIS:depth10",
+            downloader=lambda _url: build_footprint_moc(DR1.mosaic_table),
+        )
+
+
+@register
+class EuclidQ1(EuclidArchive):
+    name = "euclid-q1"
+    title = "Euclid Q1 (ESA)"
+    description = (
+        "Euclid Quick Release Q1 (2025): Euclid Deep Fields North, South, Fornax and "
+        "LDN 1641, about 63 deg2. Cone search uses q1.mer_catalogue."
+    )
+    euclid_release = Q1
+
+    @classmethod
+    def _default_coverage(cls) -> Coverage:
+        return MOCCoverage.from_mocserver(
+            "CDS/P/Euclid/Q1/VIS",
+            "Euclid Q1: Euclid Deep Fields North, South, Fornax and LDN 1641",
+        )

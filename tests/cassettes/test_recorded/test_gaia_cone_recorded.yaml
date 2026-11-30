@@ -1,0 +1,92 @@
+interactions:
+- request:
+    body: REQUEST=doQuery&LANG=ADQL&MAXREC=11&QUERY=SELECT+TOP+11+source_id%2C+ra%2C+dec%2C+parallax%2C+parallax_error%2C+pmra%2C+pmdec%2C+phot_g_mean_mag%2C+phot_bp_mean_mag%2C+phot_rp_mean_mag%2C+bp_rp%2C+ruwe%2C+radial_velocity%2C+DISTANCE%28POINT%28%27ICRS%27%2C+ra%2C+dec%29%2C+POINT%28%27ICRS%27%2C+10.6847%2C+41.269%29%29+%2A+3600+AS+dist_arcsec+FROM+gaiadr3.gaia_source+WHERE+1+%3D+CONTAINS%28POINT%28%27ICRS%27%2C+ra%2C+dec%29%2C+CIRCLE%28%27ICRS%27%2C+10.6847%2C+41.269%2C+0.005555555555555556%29%29+ORDER+BY+dist_arcsec
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '520'
+      Content-Type:
+      - application/x-www-form-urlencoded
+      User-Agent:
+      - pyVO/1.10.0 Python/3.12.3 (Linux) (IVOA-science)
+    method: POST
+    uri: https://gaia.aip.de/tap/sync
+  response:
+    body:
+      string: "<?xml version=\"1.0\"?>\n<VOTABLE version=\"1.3\"\n    xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\"\n
+        \   xmlns=\"http://www.ivoa.net/xml/VOTable/v1.3\"\n    xmlns:stc=\"http://www.ivoa.net/xml/STC/v1.30\">\n
+        \   <RESOURCE type=\"results\">\n        <LINK title=\"gaiadr3.gaia_source\"
+        content-role=\"doc\" href=\"https://doi.org/10.17876/gaia/dr.3/1\"/>\n        <INFO
+        name=\"QUERY_STATUS\" value=\"OK\" />\n        <INFO name=\"QUERY\" value=\"SELECT
+        TOP 11 source_id, ra, dec, parallax, parallax_error, pmra, pmdec, phot_g_mean_mag,
+        phot_bp_mean_mag, phot_rp_mean_mag, bp_rp, ruwe, radial_velocity, DISTANCE(POINT('ICRS',
+        ra, dec), POINT('ICRS', 10.6847, 41.269)) * 3600 AS dist_arcsec FROM gaiadr3.gaia_source
+        WHERE 1 = CONTAINS(POINT('ICRS', ra, dec), CIRCLE('ICRS', 10.6847, 41.269,
+        0.005555555555555556)) ORDER BY dist_arcsec\" />\n        <INFO name=\"QUERY_LANGUAGE\"
+        value=\"adql-2.1\" />\n        <INFO name=\"SOURCE\" value=\"gaiadr3.gaia_source\"
+        />\n        <TABLE name=\"gaia_user_anonymous.2026-11-30-15-27-10-423581\">\n
+        \               <FIELD name=\"source_id\" ucd=\"meta.id;meta.main;meta.ref\"
+        ID=\"datalinkID\" datatype=\"long\"> <DESCRIPTION>Unique source identifier
+        (unique within a particular Data Release)</DESCRIPTION> </FIELD>\n                <FIELD
+        name=\"ra\" unit=\"deg\" ucd=\"pos.eq.ra;meta.main\" datatype=\"double\">
+        <DESCRIPTION>Right ascension</DESCRIPTION> </FIELD>\n                <FIELD
+        name=\"dec\" unit=\"deg\" ucd=\"pos.eq.dec;meta.main\" datatype=\"double\">
+        <DESCRIPTION>Declination</DESCRIPTION> </FIELD>\n                <FIELD name=\"parallax\"
+        unit=\"mas\" ucd=\"pos.parallax.trig\" datatype=\"double\"> <DESCRIPTION>Parallax</DESCRIPTION>
+        </FIELD>\n                <FIELD name=\"parallax_error\" unit=\"mas\" ucd=\"stat.error;pos.parallax.trig\"
+        datatype=\"float\"> <DESCRIPTION>Standard error of parallax</DESCRIPTION>
+        </FIELD>\n                <FIELD name=\"pmra\" unit=\"mas.yr**-1\" ucd=\"pos.pm;pos.eq.ra\"
+        datatype=\"double\"> <DESCRIPTION>Proper motion in right ascension direction</DESCRIPTION>
+        </FIELD>\n                <FIELD name=\"pmdec\" unit=\"mas.yr**-1\" ucd=\"pos.pm;pos.eq.dec\"
+        datatype=\"double\"> <DESCRIPTION>Proper motion in declination direction</DESCRIPTION>
+        </FIELD>\n                <FIELD name=\"phot_g_mean_mag\" unit=\"mag\" ucd=\"phot.mag;em.opt\"
+        datatype=\"float\"> <DESCRIPTION>G-band mean magnitude</DESCRIPTION> </FIELD>\n
+        \               <FIELD name=\"phot_bp_mean_mag\" unit=\"mag\" ucd=\"phot.mag;em.opt.B\"
+        datatype=\"float\"> <DESCRIPTION>Integrated BP mean magnitude</DESCRIPTION>
+        </FIELD>\n                <FIELD name=\"phot_rp_mean_mag\" unit=\"mag\" ucd=\"phot.mag;em.opt.R\"
+        datatype=\"float\"> <DESCRIPTION>Integrated RP mean magnitude</DESCRIPTION>
+        </FIELD>\n                <FIELD name=\"bp_rp\" unit=\"mag\" ucd=\"phot.color;em.opt.B;em.opt.R\"
+        datatype=\"float\"> <DESCRIPTION>BP - RP colour</DESCRIPTION> </FIELD>\n                <FIELD
+        name=\"ruwe\" ucd=\"stat.error\" datatype=\"float\"> <DESCRIPTION>Renormalised
+        unit weight error</DESCRIPTION> </FIELD>\n                <FIELD name=\"radial_velocity\"
+        unit=\"km.s**-1\" ucd=\"spect.dopplerVeloc.opt;em.opt.I\" datatype=\"float\">
+        <DESCRIPTION>Radial velocity</DESCRIPTION> </FIELD>\n                <FIELD
+        name=\"dist_arcsec\" datatype=\"double\" />\n            <DATA>\n                <TABLEDATA><TR><TD>381266999950756352</TD><TD>10.684112026261536</TD><TD>41.266847862838205</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>20.075695</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>7.909361400984301</TD></TR><TR><TD>381266999950756480</TD><TD>10.684038628926784</TD><TD>41.26667858379495</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>19.988546</TD><TD>14.086081</TD><TD>12.684057</TD><TD>1.4020233</TD><TD></TD><TD></TD><TD>8.546562905535453</TD></TR><TR><TD>381266999957532672</TD><TD>10.683196120327446</TD><TD>41.266878245739214</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>18.740778</TD><TD>14.061174</TD><TD>12.731072</TD><TD>1.330102</TD><TD></TD><TD></TD><TD>8.654664033578598</TD></TR><TR><TD>381266999948854656</TD><TD>10.68759646762053</TD><TD>41.2677433484128</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>20.185852</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>9.049396653076066</TD></TR><TR><TD>381266999949504640</TD><TD>10.688502313625882</TD><TD>41.26958076837807</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>20.126791</TD><TD>14.3111515</TD><TD>12.831619</TD><TD>1.4795322</TD><TD></TD><TD></TD><TD>10.498680941079433</TD></TR><TR><TD>381267755872101376</TD><TD>10.682292579290447</TD><TD>41.27130291929985</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>20.310825</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>10.543451192684378</TD></TR><TR><TD>381267755864996608</TD><TD>10.68105020051451</TD><TD>41.267773308468904</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>20.654266</TD><TD>14.334191</TD><TD>12.838938</TD><TD>1.4952536</TD><TD></TD><TD></TD><TD>10.818238935690875</TD></TR><TR><TD>381266999949491328</TD><TD>10.68785490048696</TD><TD>41.26715076562239</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>20.298998</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>10.8256749931733</TD></TR><TR><TD>381266999950163200</TD><TD>10.686991974902982</TD><TD>41.266532557276285</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>20.216772</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>10.833589651018144</TD></TR><TR><TD>381266999950164480</TD><TD>10.682701926609086</TD><TD>41.266371572977526</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>20.202168</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>10.898018264336642</TD></TR><TR><TD>381266999950174848</TD><TD>10.68865864612373</TD><TD>41.268049337298976</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>20.577332</TD><TD></TD><TD></TD><TD></TD><TD></TD><TD></TD><TD>11.244976564895978</TD></TR>\n
+        \               </TABLEDATA>\n            </DATA>\n        </TABLE>\n    </RESOURCE>\n
+        \   <RESOURCE type=\"meta\" utype=\"adhoc:service\">\n        <PARAM name=\"standardID\"
+        datatype=\"char\" arraysize=\"*\" value=\"ivo://ivoa.net/std/DataLink#links-1.0\"
+        />\n        <PARAM name=\"accessURL\" datatype=\"char\" arraysize=\"*\" value=\"https://gaia.aip.de/datalink/links\"
+        />\n        <GROUP name=\"inputParams\">\n            <PARAM name=\"ID\" datatype=\"char\"
+        arraysize=\"*\" value=\"\" ref=\"datalinkID\"/>\n        </GROUP>\n    </RESOURCE>\n</VOTABLE>\n"
+    headers:
+      Allow:
+      - GET, POST, HEAD, OPTIONS
+      Content-Language:
+      - en
+      Content-Type:
+      - application/xml
+      Cross-Origin-Opener-Policy:
+      - same-origin
+      Date:
+      - Mon, 30 Nov 2026 15:27:12 GMT
+      Referrer-Policy:
+      - same-origin
+      Server:
+      - nginx/1.26.3
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Accept-Language, Cookie
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - DENY
+    status:
+      code: 200
+      message: OK
+version: 1

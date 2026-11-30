@@ -1,0 +1,276 @@
+interactions:
+- request:
+    body: REQUEST=doQuery&LANG=ADQL&MAXREC=11&QUERY=SELECT+TOP+11+object_id%2C+right_ascension%2C+declination%2C+flux_vis_psf%2C+fluxerr_vis_psf%2C+flux_y_templfit%2C+flux_j_templfit%2C+flux_h_templfit%2C+fluxerr_h_templfit%2C+point_like_prob%2C+spurious_flag%2C+det_quality_flag%2C+vis_det%2C+kron_radius%2C+ellipticity%2C+segmentation_area%2C+mumax_minus_mag%2C+DISTANCE%28POINT%28%27ICRS%27%2C+right_ascension%2C+declination%29%2C+POINT%28%27ICRS%27%2C+61.24%2C+-48.42%29%29+%2A+3600+AS+dist_arcsec+FROM+dr1.mer_catalogue_wide_survey+WHERE+1+%3D+CONTAINS%28POINT%28%27ICRS%27%2C+right_ascension%2C+declination%29%2C+CIRCLE%28%27ICRS%27%2C+61.24%2C+-48.42%2C+0.002777777777777778%29%29+ORDER+BY+dist_arcsec
+    headers:
+      Accept:
+      - '*/*'
+      Accept-Encoding:
+      - gzip, deflate
+      Connection:
+      - keep-alive
+      Content-Length:
+      - '698'
+      Content-Type:
+      - application/x-www-form-urlencoded
+      User-Agent:
+      - pyVO/1.10.0 Python/3.12.3 (Linux) (IVOA-science)
+    method: POST
+    uri: https://eas.esac.esa.int/tap-server/tap/sync
+  response:
+    body:
+      string: '<?xml version="1.0" encoding="UTF-8"?>
+
+        <VOTABLE version="1.4" xmlns="http://www.ivoa.net/xml/VOTable/v1.3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.ivoa.net/xml/VOTable/v1.3 http://www.ivoa.net/xml/VOTable/votable-1.4.xsd">
+
+        <RESOURCE type="results">
+
+        <INFO name="QUERY_STATUS" value="OK"/>
+
+
+        <INFO name="QUERY" value="SELECT TOP 11 object_id, right_ascension, declination,
+        flux_vis_psf, fluxerr_vis_psf, flux_y_templfit, flux_j_templfit, flux_h_templfit,
+        fluxerr_h_templfit, point_like_prob, spurious_flag, det_quality_flag, vis_det,
+        kron_radius, ellipticity, segmentation_area, mumax_minus_mag, DISTANCE(POINT(&#039;ICRS&#039;,
+        right_ascension, declination), POINT(&#039;ICRS&#039;, 61.24, -48.42)) * 3600
+        AS dist_arcsec FROM dr1.mer_catalogue_wide_survey WHERE 1 = CONTAINS(POINT(&#039;ICRS&#039;,
+        right_ascension, declination), CIRCLE(&#039;ICRS&#039;, 61.24, -48.42, 0.002777777777777778))
+        ORDER BY dist_arcsec"><![CDATA[SELECT TOP 11 object_id, right_ascension, declination,
+        flux_vis_psf, fluxerr_vis_psf, flux_y_templfit, flux_j_templfit, flux_h_templfit,
+        fluxerr_h_templfit, point_like_prob, spurious_flag, det_quality_flag, vis_det,
+        kron_radius, ellipticity, segmentation_area, mumax_minus_mag, DISTANCE(POINT(''ICRS'',
+        right_ascension, declination), POINT(''ICRS'', 61.24, -48.42)) * 3600 AS dist_arcsec
+        FROM dr1.mer_catalogue_wide_survey WHERE 1 = CONTAINS(POINT(''ICRS'', right_ascension,
+        declination), CIRCLE(''ICRS'', 61.24, -48.42, 0.002777777777777778)) ORDER
+        BY dist_arcsec]]></INFO>
+
+        <INFO name="JOBID" value="848b5c95-ecd2-11f1-abfe-e8ebd3edb7d7-TPDR"><![CDATA[848b5c95-ecd2-11f1-abfe-e8ebd3edb7d7-TPDR]]></INFO>
+
+
+        <TABLE>
+
+        <FIELD datatype="long" name="object_id" unit="NA">
+
+        <DESCRIPTION>Euclid unique source identifier</DESCRIPTION>
+
+        </FIELD>
+
+        <FIELD datatype="double" name="right_ascension" ucd="pos.eq.ra;meta.main"
+        unit="deg" utype="stc:AstroCoords.Position2D.Value2.C1">
+
+        <DESCRIPTION>Source barycenter RA coordinate (SExtractor ALPHA_J2000) decimal
+        degrees</DESCRIPTION>
+
+        </FIELD>
+
+        <FIELD datatype="double" name="declination" ucd="pos.eq.dec;meta.main" unit="deg"
+        utype="stc:AstroCoords.Position2D.Value2.C2">
+
+        <DESCRIPTION>Source barycenter DEC coordinate (SExtractor DELTA_J2000) decimal
+        degrees</DESCRIPTION>
+
+        </FIELD>
+
+        <FIELD datatype="double" name="flux_vis_psf" unit="uJy">
+
+        <DESCRIPTION>VIS band source PSF-fitting photometry flux (TPHOT measurement)</DESCRIPTION>
+
+        </FIELD>
+
+        <FIELD datatype="double" name="fluxerr_vis_psf" unit="uJy">
+
+        <DESCRIPTION>VIS band source PSF-fitting photometry flux error (TPHOT measurement)</DESCRIPTION>
+
+        </FIELD>
+
+        <FIELD datatype="double" name="flux_y_templfit" unit="uJy">
+
+        <DESCRIPTION>NIR Y band source template fitting flux (TPHOT measurement)</DESCRIPTION>
+
+        </FIELD>
+
+        <FIELD datatype="double" name="flux_j_templfit" unit="uJy">
+
+        <DESCRIPTION>NIR J band source template fitting flux (TPHOT measurement)</DESCRIPTION>
+
+        </FIELD>
+
+        <FIELD datatype="double" name="flux_h_templfit" unit="uJy">
+
+        <DESCRIPTION>NIR H band source template fitting flux (TPHOT measurement)</DESCRIPTION>
+
+        </FIELD>
+
+        <FIELD datatype="double" name="fluxerr_h_templfit" unit="uJy">
+
+        <DESCRIPTION>NIR H band source template fitting flux error (TPHOT measurement)</DESCRIPTION>
+
+        </FIELD>
+
+        <FIELD datatype="double" name="point_like_prob" unit="NA">
+
+        <DESCRIPTION>Probability between 0 and 1 that the source is point-like (the
+        estimation uses a "star probability cube" defined in the MDB).  Value is set
+        to NaN for NIR-only objects (use MUMAX_MINUS_MAG for NIR-only objcts)</DESCRIPTION>
+
+        </FIELD>
+
+        <FIELD datatype="short" name="spurious_flag" unit="NA">
+
+        <DESCRIPTION>Spurious source flag</DESCRIPTION>
+
+        </FIELD>
+
+        <FIELD datatype="short" name="det_quality_flag" unit="NA">
+
+        <DESCRIPTION>Detection step flags that could indicate the possible corruption
+        of the MAG_STARGAL_SEP values</DESCRIPTION>
+
+        </FIELD>
+
+        <FIELD datatype="short" name="vis_det" unit="NA">
+
+        <DESCRIPTION>Flag to indicate if the source is detected in the VIS mosaic
+        (1) or is only detected in the NIR mosaic (0)</DESCRIPTION>
+
+        </FIELD>
+
+        <FIELD datatype="double" name="kron_radius" unit="pix">
+
+        <DESCRIPTION>Major semi-axis (in pixels) of the elliptical aperture used for
+        total (Kron) aperture photometry on the detection image</DESCRIPTION>
+
+        </FIELD>
+
+        <FIELD datatype="double" name="ellipticity" unit="NA">
+
+        <DESCRIPTION>A parametrization of how stretched an object is in the detection
+        band, computed from the minor and major axes of the object itself (directly
+        from SExtractor)</DESCRIPTION>
+
+        </FIELD>
+
+        <FIELD datatype="int" name="segmentation_area" unit="pix">
+
+        <DESCRIPTION>Isophotal area of the source above the analysis threshold (SExtractor
+        ISOAREA_IMAGE)</DESCRIPTION>
+
+        </FIELD>
+
+        <FIELD datatype="double" name="mumax_minus_mag" unit="mag/arcsec2">
+
+        <DESCRIPTION>The difference between MU_MAX and MAG_STARGAL_SEP, valid even
+        for NIR-only sources</DESCRIPTION>
+
+        </FIELD>
+
+        <FIELD datatype="double" name="dist_arcsec"/>
+
+        <DATA>
+
+        <BINARY2>
+
+        <STREAM encoding=''base64''>
+
+        AAAA94BSv5fAcp1ATp6znwdtJ8BINY+BwjUTf/gAAAAAAAB/+AAAAAAAAD/ElZnA
+
+        AAAAP43v4sAAAAA/20T4gAAAAD+yrovAAAAAf/gAAAAAAAAAAAAAAABAMjKcIAAA
+
+        AD/ZLvzAAAAAAAAAO7/3PhgAAAAAQBZ6LpcO1xsAAAD3gFjw78a2MEBOnp1Psklr
+
+        wEg18tkaJ90/waWsYAAAAD+DbsfgAAAAP9guFqAAAAA/1kfioAAAAD/gyRsAAAAA
+
+        P7RdpoAAAAA/sgz8YAAAAAAAAAAAAUAh4yugAAAAP8VseoAAAAAAAAAawATMpQAA
+
+        AABAFqKYCOd9dQAAAPeAP7HKcSSyQE6e+EXdKcrASDXvEYQ9OX/4AAAAAAAAf/gA
+
+        AAAAAAA/32ATAAAAAD/g1qpgAAAAP+PQDeAAAAA/vBuNAAAAAH/4AAAAAAAAAAAA
+
+        AAAAQDYjlaAAAAA/zapA4AAAAAAAAEU/8FycAAAAAEAbBt/8mA+fAAAA94BDiuWy
+
+        HftATp7qaIWqL8BINY5cGHDqP8O8LOAAAAA/hnz1YAAAAD/IieRgAAAAP9cgXSAA
+
+        AAA/4ZouAAAAAD+yXBegAAAAP4Uvf+AAAAAAAAAAAAFAJ46JAAAAAD/PngEgAAAA
+
+        AAAAJ8ACCKAAAAAAQBsyNzDrCQwAAAD3gGT9AucR1UBOnnHoH4/MwEg1lTHsf89/
+
+        +AAAAAAAAH/4AAAAAAAAP9eBJeAAAAA/1MwYAAAAAD/XlNBgAAAAP6ybZsAAAAB/
+
+        +AAAAAAAAAAAAAAAAEAxaPVAAAAAP9F2wMAAAAAAAABKv+iz1AAAAABAHJ8IzUN/
+
+        aAAAAPeAM4YNFivTQE6fJB92DdrASDW2wZ/AaH/4AAAAAAAAf/gAAAAAAAC/szPW
+
+        4AAAAD/f7V2gAAAAP+lx7sAAAAA/uaFTwAAAAH/4AAAAAAAAAAAAAAAAQDR6kiAA
+
+        AAA/2WqIIAAAAAAAAE6/rOUAAAAAAEAf3aYT3dwkAAAA94Bq3gdTlkxATp5cuXnu
+
+        YMBINZFzMtJwP9csHaAAAAA/hyU7YAAAAD/dCt4gAAAAP+h7iaAAAAA/6+Lg4AAA
+
+        AD+0wE7gAAAAP7Sw22AAAAAAAAAAAAFAJlK4QAAAAD/JozkAAAAAAAAAMsADuA4A
+
+        AAAAQCEr2NmGqiAAAAD3gF3ZwaXy8EBOnoufpYAjwEg2DRAt+1k/wK+X4AAAAD+E
+
+        U1mgAAAAP/4eeIAAAABAAe3PoAAAAEAG5RmgAAAAP8HrYMAAAAA+4aWCAAAAAAAA
+
+        AAIAAUA4OJKgAAAAP82YoMAAAAAAAABtv74PYAAAAABAIZ6/UvU4hgAAAPeAYO8N
+
+        ZN9+QE6egINSseXASDYMmQzKXz+1iThgAAAAP4R3agAAAAA/1VR0gAAAAD/RSOZA
+
+        AAAAP9jEz6AAAAA/sym9QAAAAD8Q1u7gAAAAAAEAAgABQDLOU6AAAAA/04gT4AAA
+
+        AAAAAC2/4Vk8AAAAAEAiMKKl2nlRAAAA94BrDyfoJ7RATp5cCRA8FMBINYErl2P8
+
+        f/gAAAAAAAB/+AAAAAAAAD/MlwZAAAAAP7uDJ0AAAAA/w7IkIAAAAD+hKvzgAAAA
+
+        f/gAAAAAAAAAAAAAAABAJvEcAAAAAD+9XmegAAAAAAAAIb/2Fe4AAAAAQCOvpk/J
+
+        Sew=
+
+        </STREAM>
+
+        </BINARY2>
+
+        </DATA>
+
+        </TABLE>
+
+        </RESOURCE>
+
+        </VOTABLE>
+
+        '
+    headers:
+      Cache-Control:
+      - no-cache, no-store, max-age=0, must-revalidate
+      Connection:
+      - Keep-Alive
+      Content-Disposition:
+      - attachment;filename="848b5c95-ecd2-11f1-abfe-e8ebd3edb7d7-TPDR-result.vot"
+      Content-Type:
+      - application/x-votable+xml
+      Date:
+      - Mon, 30 Nov 2026 15:27:13 GMT
+      Expires:
+      - '0'
+      Keep-Alive:
+      - timeout=2, max=600
+      Pragma:
+      - no-cache
+      Server:
+      - Apache/2.4.37 (Red Hat Enterprise Linux) OpenSSL/1.1.1k mod_jk/1.2.49
+      Transfer-Encoding:
+      - chunked
+      Vary:
+      - Accept-Encoding
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - SAMEORIGIN
+      X-XSS-Protection:
+      - '0'
+      content-length:
+      - '6701'
+    status:
+      code: 200
+      message: ''
+version: 1

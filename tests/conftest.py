@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -67,3 +68,23 @@ def isolated_credentials(
 def anyio_backend() -> str:
     """Run async tests (via anyio's pytest plugin, shipped with anyio) on asyncio only."""
     return "asyncio"
+
+
+def _strip_response_cookies(response: dict[str, Any]) -> dict[str, Any]:
+    headers = response.get("headers", {})
+    for name in [h for h in headers if h.lower() == "set-cookie"]:
+        del headers[name]
+    return response
+
+
+@pytest.fixture(scope="module")
+def vcr_config() -> dict[str, object]:
+    """pytest-recording: never store credentials or session cookies (requests or responses);
+    match POST bodies (TAP sends ADQL there)."""
+    return {
+        "before_record_response": _strip_response_cookies,
+        "filter_headers": ["authorization", "cookie", "set-cookie"],
+        "filter_post_data_parameters": ["username", "password"],
+        "decode_compressed_response": True,
+        "match_on": ["method", "scheme", "host", "port", "path", "query", "body"],
+    }

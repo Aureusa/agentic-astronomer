@@ -3,8 +3,27 @@
 An open-source toolbox that lets Claude and other MCP-capable agents retrieve
 astronomical data from telescope archives (Euclid, Gaia, MAST, HiPS cutouts, SIMBAD, …).
 
-> **Status: pre-alpha.** The repository skeleton is in place; no archives are wired up yet.
-> See [TODO.md](TODO.md) for the roadmap.
+> **Status: pre-alpha.** The core library and the first archives work from Python; the
+> MCP server tools come next. See [TODO.md](TODO.md) for the roadmap.
+
+## Archives
+
+| Name | Data | Cone search | Cutouts | ADQL | Login | Coverage |
+|---|---|---|---|---|---|---|
+| `euclid-dr1` | Euclid DR1 (2026), ESA | MER catalogue (Wide Survey) | VIS, NISP Y/J/H | yes | optional | ~2,400 deg² |
+| `euclid-q1` | Euclid Q1 (2025), ESA | MER catalogue | VIS, NISP Y/J/H | yes | optional | Deep Fields, ~63 deg² |
+| `gaia` | Gaia DR3 (ESA, AIP mirror) | gaia_source | – | yes | – | all sky |
+
+```python
+from agentic_astronomer.archives import get_archive
+from agentic_astronomer.core import parse_coordinates
+
+dr1 = get_archive("euclid-dr1")
+target = parse_coordinates("04:04:57.6 -48:25:12")
+print(dr1.check_coverage(target).message)
+print(dr1.cone_search(target, radius_arcsec=10).summary())
+print(dr1.cutout(target, size_arcsec=20, band="VIS").summary())
+```
 
 ## What's in the repo
 

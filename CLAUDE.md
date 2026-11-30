@@ -64,6 +64,11 @@ talks to the service (the client) should come from, in order of preference:
    astroquery's conventions (method names, astropy tables), and is tested on its own
    with recorded responses, so it could later be contributed upstream to astroquery.
 
+If the archive is "a TAP service plus a catalogue table", subclass
+`archives.tap.TapArchive` and set the class attributes (`endpoints`, `cone_table`,
+`default_columns`, …); add a mirror as a second endpoint if one exists. Verify table
+and column names against the live service's `TAP_SCHEMA`, not documentation alone.
+
 Then:
 
 1. Create `src/agentic_astronomer/archives/<name>.py` with a class implementing `Archive`

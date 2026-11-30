@@ -101,16 +101,23 @@ Each archive implements only the capabilities it supports, and declares its `cov
 (e.g. Euclid Q1 via `MOCCoverage.from_mocserver("CDS/P/Euclid/Q1/VIS", ...)`, Gaia `AllSky`,
 MAST `PointedCoverage`).
 
-- [ ] **Euclid (ESA)** via `astroquery.esa.euclid`: status, cone search on MER catalogue,
-      cutouts from MER mosaics, ADQL. Handle the archive environment (PDR) and current
-      DR1-Foundation naming — verify against ESA docs.
+- [x] **Euclid (ESA)**: `euclid-dr1` (DR1-Foundation, released 2026-11-12; default) and
+      `euclid-q1`. Status (VOSI), cone search on the MER catalogue (DR1:
+      `dr1.mer_catalogue_wide_survey`; deep-field tables via ADQL), ADQL, VIS/NISP cutouts
+      from MER mosaics (astroquery cutout service). Catalogue queries use pyvo because
+      astroquery's `Euclid.launch_job` swallows errors. Coverage: Q1 from the CDS MOCServer,
+      DR1 built from the MER tile outlines (no DR1 MOC published yet).
 - [ ] **Euclid (IRSA)** as alternative backend if ESA is down (SIA/TAP via pyvo or astroquery.ipac.irsa).
-- [ ] **Gaia** via `astroquery.gaia`: cone search, ADQL.
+- [x] **Gaia DR3**: cone search, ADQL via the generic pyvo `TapArchive`, with the AIP mirror
+      (gaia.aip.de) as fallback; the ESA Gaia Archive is down for the DR4 deployment
+      (2026-11-30). Revisit when DR4 is out (new `gaiadr4` tables, citation).
 - [ ] **MAST** via `astroquery.mast`: observation search (HST/JWST/TESS), cutouts
       (`TesscutClass` for TESS, `Zcut`/HAPcut where available), product download with size check.
 - [ ] **Generic cutouts** via CDS `hips2fits`: any HiPS survey (DSS, 2MASS, PanSTARRS, …).
 - [ ] **SIMBAD / VizieR**: object info, catalogue search.
 - [ ] Recorded-response tests per archive + one `@remote` smoke test each.
+      Done for Gaia, Euclid DR1 (cone + cutout) and Euclid Q1 (remote); still to do for the
+      remaining archives.
 
 ## Phase 3 — MCP server
 

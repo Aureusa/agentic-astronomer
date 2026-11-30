@@ -12,6 +12,8 @@ venv/
 htmlcov/
 .DS_Store
 # local data written by the toolbox
+agentic-astronomer-data/
+.scratch/
 *.fits
 *.fits.gz
 *.provenance.json

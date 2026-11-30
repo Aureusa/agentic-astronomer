@@ -13,7 +13,7 @@ from astropy import units as u
 from astropy.coordinates import SkyCoord
 
 from agentic_astronomer.core.cache import Cache
-from agentic_astronomer.core.errors import NameResolutionError
+from agentic_astronomer.core.errors import NameResolutionError, short_message
 
 
 @dataclass(frozen=True)
@@ -113,13 +113,6 @@ DEFAULT_RESOLVERS: tuple[tuple[str, Lookup], ...] = (
 _CACHE_NAMESPACE = "name-resolution"
 
 
-def _first_line(exc: BaseException, limit: int = 200) -> str:
-    """First line of an exception message, shortened (pyvo errors run to many lines)."""
-    lines = str(exc).strip().splitlines()
-    text = lines[0].rstrip(":") if lines else ""
-    return text if len(text) <= limit else text[: limit - 3] + "..."
-
-
 def _normalise(name: str) -> str:
     return re.sub(r"\s+", " ", name.strip()).lower()
 
@@ -154,7 +147,7 @@ def resolve_name(
             result = lookup(name)
         except Exception as exc:
             service_error = True
-            reasons.append(f"{source}: service error ({type(exc).__name__}: {_first_line(exc)})")
+            reasons.append(f"{source}: service error ({type(exc).__name__}: {short_message(exc)})")
             continue
         if result is None:
             reasons.append(f"{source}: not found")
