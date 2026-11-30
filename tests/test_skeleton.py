@@ -32,13 +32,15 @@ def test_cli_no_args_prints_help(capsys: pytest.CaptureFixture[str]) -> None:
 
 
 @pytest.mark.anyio
-async def test_server_in_process_has_no_tools() -> None:
+async def test_server_in_process_lists_tools() -> None:
+    from test_mcp_tools import EXPECTED_TOOLS
+
     server = create_server()
-    assert await server.list_tools() == []
+    assert {t.name for t in await server.list_tools()} == EXPECTED_TOOLS
 
 
 @pytest.mark.anyio
-async def test_server_over_stdio_lists_zero_tools() -> None:
+async def test_server_over_stdio_lists_tools() -> None:
     # Pass the full environment: the SDK's default is a minimal one, which drops
     # LD_LIBRARY_PATH and breaks interpreters from module systems (e.g. Lmod on HPC).
     params = StdioServerParameters(
@@ -53,7 +55,8 @@ async def test_server_over_stdio_lists_zero_tools() -> None:
         init = await session.initialize()
         assert init.server_info.name == "agentic-astronomer"
         result = await session.list_tools()
-        assert result.tools == []
+        assert len(result.tools) == 16
+        assert init.instructions and "start_batch_cutouts" in init.instructions
 
 
 @pytest.mark.remote

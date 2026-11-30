@@ -130,40 +130,87 @@ MAST `PointedCoverage`).
       Recorded: Gaia, Euclid DR1 (cone + cutout), VizieR, hips2fits. Fakes for MAST and SIMBAD
       (MAST responses are too large to record usefully). Remote smoke tests for all.
 
-## Phase 3 — MCP server
+## Phase 3 — Bulk work, quick-look and the MCP server
 
-Keep the tool surface small and generic (parameterized by `archive`), not one tool per archive.
+MCP tools are for interactive exploration (a few calls, seconds each). Bulk work (hundreds
+to thousands of objects) runs as a background job through the library/CLI, not as
+thousands of tool calls. Keep the tool surface small and generic (parameterized by
+`archive`), not one tool per archive.
 
-- [ ] `resolve_object(name)` → coords + basic SIMBAD info
-- [ ] `list_archives()` → names, capabilities, bands
-- [ ] `archive_status(archive)`
-- [ ] `auth_status(archive?)` → which archives need a login and whether credentials are stored
+### 3a. Library and CLI
+
+- [x] `core/sources.py`: read a source list from a plain `.txt` (RA Dec per line, degrees or
+      sexagesimal, or object names), any table file (CSV, ECSV, FITS, VOTable, e.g. a
+      `TableResult` we wrote), or a URL. Auto-detect RA/Dec columns (`ra`/`dec`,
+      `RA_ICRS`/`DE_ICRS`, `right_ascension`/`declination`, `RAJ2000`/`DEJ2000`, `s_ra`/`s_dec`, …),
+      an ID column, and a name column to resolve when there are no coordinates. Report what was
+      detected; allow explicit column names.
+- [x] `core/batch.py`: cutouts for every source in a list, for one archive and band. Resumable
+      (skips files that exist), a manifest CSV (id, ra, dec, path, status, error), per-file
+      provenance, a few parallel workers with polite rate limits, failures recorded not fatal,
+      a hard cap on the number of objects.
+- [x] `core/jobs.py`: run long work in the background and track it through a status file.
+      Launchers: `local` (subprocess) and `slurm` (`sbatch`, arguments from
+      `AGENTIC_ASTRONOMER_SLURM_ARGS`), chosen with `AGENTIC_ASTRONOMER_LAUNCHER`, so it also
+      works on HPC clusters where login nodes must not run long jobs.
+- [x] `core/quicklook.py`: FITS → PNG with asinh / linear / log / zscale-like stretches, and a
+      labelled mosaic of many cutouts (grid, sorted or random sample). Pillow only, no matplotlib.
+- [x] `core/citations.py`: collect the citation texts from provenance sidecars of a set of files.
+- [x] `core/preview.py`: first rows / column stats of a saved table (for clients that cannot read
+      files themselves).
+- [x] CLI: `batch-cutouts`, `job-status`, `quicklook`, `citations`.
+
+### 3b. MCP server
+
+- [x] Server `instructions`: results are files not data; check coverage when unsure; never ask
+      for passwords (send people to `agentic-astronomer login`); cite using the provenance files;
+      for more than ~20 objects, use the batch job, not repeated `get_cutout` calls.
+- [x] `resolve_object(name)` → coords + basic SIMBAD info
+- [x] `list_archives()` → names, capabilities, bands, coverage, login
+- [x] `archive_status(archive)`
+- [x] `auth_status(archive?)` → which archives need a login and whether credentials are stored
       (never the secrets); on `AuthenticationRequiredError` the tool tells the user to run
       `agentic-astronomer login <archive>` in a terminal. No tool ever takes a password.
-- [ ] `check_coverage(target, radius_arcsec=0, archive?)` → coverage per archive (all archives if
-      none given); data tools should run this first and return the "outside" message instead of querying
-- [ ] `cone_search(archive, target, radius_arcsec, columns?, max_rows=500)` → `TableResult` summary
-- [ ] `get_cutout(archive, target, size_arcsec, band, out_dir?)` → `ImageResult` summary
-- [ ] `run_query(archive, adql, max_rows=500)` → `TableResult` summary
-- [ ] `search_products(archive, target, radius_arcsec, filters?)` / `download_product(archive, product_id, max_mb)`
-- [ ] Tool descriptions: one sentence on what, one on when to use it, units stated explicitly.
-- [ ] Integration test: start server over stdio with the MCP client, list tools, call each
-      with recorded responses.
-- [ ] Document "add an archive" checklist: implement `Archive`, register, add tests,
-      add citation text, update README table. No MCP changes should be needed.
+- [x] `check_coverage(target, radius_arcsec=0, archive?)` → coverage per archive (all archives if
+      none given); data tools already refuse positions outside the footprint.
+- [x] `cone_search(archive, target, radius_arcsec, columns?, table?, max_rows=500)` → `TableResult` summary
+- [x] `get_cutout(archive, target, size_arcsec, band, out_dir?)` → `ImageResult` summary
+- [x] `run_query(archive, adql, max_rows=500)` → `TableResult` summary
+- [x] `search_products(archive, target, radius_arcsec, filters?)` / `download_product(archive,
+      product_id, max_mb)`; stricter default limits through MCP (e.g. `max_mb=100`), since
+      tool calls block and clients time out.
+- [x] `preview_table(path, n_rows)` → first rows and column summary of a saved table.
+- [x] `quicklook(paths, stretch?)` → returns a PNG the model can see (single cutout or mosaic).
+- [x] `citations(paths)` → acknowledgement / citation text for the files used.
+- [x] `start_batch_cutouts(source_list, archive, band, size_arcsec, …)` / `job_status(job_id)`.
+- [x] Tool descriptions: one sentence on what, one on when to use it, units stated explicitly.
+- [x] Tests: call every tool in-process with fake archives; stdio integration test lists tools.
+- [ ] Try realistic tasks with an agent and write down where it struggles (input for Phase 4):
+      "Euclid and HST cutouts of this lens candidate", "is my target in DR1?",
+      "1000 VIS cutouts from this catalogue file", "inspect 50 of them".
+      Verified so far by hand on 2026-11-30: DR1 cone search -> its table as source list ->
+      40 VIS cutouts through a Slurm job (12.5 s) -> mosaic -> citations.
 
 ## Phase 4 — Skills
 
-Skills carry procedure and judgment; scripts in them should call the library.
+Skills carry procedure and judgment; scripts in them call the library. Write them after
+Phase 3, to fix failures actually seen in agent transcripts, not guessed ones.
 
-- [ ] `skills/euclid-cutouts/` — building a cutout dataset for ML from a source list:
-      band choice, sizes, normalization notes, train/test split by sky region, provenance.
+- [ ] `skills/cutout-dataset/` (was `euclid-cutouts`) — bulk cutouts from a source list (file,
+      URL, or a table we retrieved): use the batch job, never one tool call per object; band and
+      size choices; normalization notes; train/test split by sky region; provenance and citations.
+- [ ] `skills/inspect-cutouts/` — visual inspection with the quick-look tool: sample, mosaic,
+      stretch choices, flag empty / saturated / edge / artefact cutouts. Study-specific
+      reference files (e.g. strong lenses, mergers, low-surface-brightness) with what to look for.
 - [ ] `skills/multiwavelength-lookup/` — given a target: resolve, check which archives
       cover it, fetch a quick cutout per survey, summarize coverage.
-- [ ] `skills/archive-etiquette/` — row limits, async/batch jobs for large queries,
-      acknowledgements and citation requirements per archive.
+- [ ] `skills/archive-etiquette/` — slimmed down once the server instructions carry the basics:
+      async/batch jobs for large queries, per-archive acknowledgements.
 - [ ] Each `SKILL.md`: frontmatter `name` + `description` (say *when* to use it), steps,
-      pitfalls; keep under ~150 lines and move detail into reference files.
+      pitfalls; keep under ~150 lines and move detail into reference files (DR1 table map,
+      VizieR catalogue IDs, MAST filters).
+- [ ] A small eval set: task prompts with expected outcomes, re-run when a skill or tool
+      description changes.
 
 ## Phase 5 — Claude Code plugin + distribution
 
@@ -183,8 +230,7 @@ Skills carry procedure and judgment; scripts in them should call the library.
 - [ ] More archives: Legacy Surveys / DESI, SDSS, Pan-STARRS, ESO, NED, IRSA (WISE, Spitzer), LSST/Rubin when public.
 - [ ] LOFAR (LTA / LoTSS): not in astroquery; needs its own client and `_login` wrapper.
 - [ ] Spectra retrieval (Euclid NISP, DESI, SDSS) with the same path+summary pattern.
-- [ ] Async jobs for large queries, with `job_status` / `job_result` tools.
-- [ ] Optional quick-look PNG renderer so the agent can *look* at a cutout (asinh stretch).
+- [ ] Async ADQL jobs for large queries (TAP async), reusing the Phase 3 job machinery.
 - [ ] Docs site (mkdocs-material) with per-archive pages.
 
 ## Definition of done for v0.1

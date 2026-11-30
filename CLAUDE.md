@@ -36,6 +36,15 @@ Instructions for agents (and people) developing this repository. The roadmap is 
   (vcrpy). Mark live tests `@pytest.mark.remote`; they are skipped unless `--remote` is given.
 - Work in small, PR-sized steps, and add each change to `CHANGELOG.md` under "Unreleased".
 
+## MCP layer
+
+- One tool per *action*, parameterized by `archive`; never one tool per archive.
+- Each tool: parse the target with `parse_target`, call the library, return `.summary()`.
+  Wrap it in `_tool_errors` so library errors reach the model as their message.
+- The docstring is the tool description the model sees: what it does, when to use it,
+  units. Keep `INSTRUCTIONS` (server-wide rules) short.
+- Anything taking longer than ~30 s belongs in a background job (`core.jobs`), not a tool call.
+
 ## Commands
 
 ```bash

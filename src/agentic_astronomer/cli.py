@@ -54,6 +54,49 @@ def build_parser() -> argparse.ArgumentParser:
         "auth-status", help="show which archives need a login and whether credentials exist"
     )
     status.add_argument("archive", nargs="?")
+
+    batch = sub.add_parser(
+        "batch-cutouts",
+        help="cutouts for every source in a list (txt/table file or URL)",
+        description="Make one cutout per source. The list can be a text file (RA Dec, "
+        "sexagesimal, or names per line), a table (CSV, ECSV, FITS, VOTable) or a URL; RA/Dec "
+        "columns are detected. Re-running resumes: finished cutouts are kept.",
+    )
+    batch.add_argument("sources", help="file path or URL")
+    batch.add_argument("--archive", required=True)
+    batch.add_argument("--size", type=float, required=True, help="cutout size in arcsec")
+    batch.add_argument("--band", help="e.g. VIS (Euclid), DSS2-red (hips2fits), HST:F814W (MAST)")
+    batch.add_argument("--out-dir")
+    batch.add_argument("--name", help="batch folder name (default: derived from the inputs)")
+    for col in ("ra-col", "dec-col", "id-col", "name-col"):
+        batch.add_argument(f"--{col}")
+    batch.add_argument("--max-objects", type=int, default=5000)
+    batch.add_argument("--workers", type=int, default=4)
+    batch.add_argument("--overwrite", action="store_true")
+    batch.add_argument(
+        "--background",
+        choices=["local", "slurm"],
+        help="run as a background job (slurm: sbatch with $AGENTIC_ASTRONOMER_SLURM_ARGS)",
+    )
+
+    jstatus = sub.add_parser("job-status", help="status of a background job (or list jobs)")
+    jstatus.add_argument("job_id", nargs="?")
+    jstatus.add_argument("--out-dir")
+    jcancel = sub.add_parser("cancel-job", help="cancel a background job")
+    jcancel.add_argument("job_id")
+    jcancel.add_argument("--out-dir")
+    runjob = sub.add_parser("run-job", help=argparse.SUPPRESS)
+    runjob.add_argument("job_dir")
+
+    look = sub.add_parser("quicklook", help="PNG of one FITS file, or a mosaic of many")
+    look.add_argument("paths", nargs="+", help="FITS files or a directory of them")
+    look.add_argument("--out", help="output PNG (default: next to the file / mosaic.png)")
+    look.add_argument("--stretch", default="asinh", choices=["asinh", "linear", "log", "sqrt"])
+    look.add_argument("--sample", type=int, help="random subset for mosaics")
+    look.add_argument("--tile-px", type=int, default=128)
+
+    cite = sub.add_parser("citations", help="what to cite for a set of result files/folders")
+    cite.add_argument("paths", nargs="+")
     return parser
 
 
@@ -103,10 +146,106 @@ def cmd_auth_status(args: argparse.Namespace, store: CredentialStore) -> int:
     return 0
 
 
+def _print(data: object) -> None:
+    print(json.dumps(data, indent=2, default=str))
+
+
+def cmd_batch(args: argparse.Namespace, store: CredentialStore) -> int:
+    from dataclasses import asdict
+
+    from agentic_astronomer.core.batch import BatchSpec, run_batch_cutouts
+    from agentic_astronomer.core.jobs import start_job
+
+    spec = BatchSpec(
+        sources=args.sources,
+        archive=args.archive,
+        size_arcsec=args.size,
+        band=args.band,
+        out_dir=args.out_dir,
+        name=args.name,
+        ra_col=args.ra_col,
+        dec_col=args.dec_col,
+        id_col=args.id_col,
+        name_col=args.name_col,
+        max_objects=args.max_objects,
+        workers=args.workers,
+        overwrite=args.overwrite,
+    )
+    if args.background:
+        _print(start_job("batch-cutouts", asdict(spec), launcher=args.background))
+        return 0
+
+    def progress(p: dict[str, object]) -> None:
+        print(f"\r{p['done']}/{p['total']} {p['counts']}", end="", file=sys.stderr, flush=True)
+
+    summary = run_batch_cutouts(spec, progress=progress)
+    print(file=sys.stderr)
+    _print(summary.summary())
+    return 0
+
+
+def cmd_job_status(args: argparse.Namespace, store: CredentialStore) -> int:
+    from agentic_astronomer.core.jobs import job_status, list_jobs
+
+    _print(
+        job_status(args.job_id, out_dir=args.out_dir)
+        if args.job_id
+        else list_jobs(args.out_dir)[:20]
+    )
+    return 0
+
+
+def cmd_cancel_job(args: argparse.Namespace, store: CredentialStore) -> int:
+    from agentic_astronomer.core.jobs import cancel_job
+
+    _print(cancel_job(args.job_id, out_dir=args.out_dir))
+    return 0
+
+
+def cmd_run_job(args: argparse.Namespace, store: CredentialStore) -> int:
+    from agentic_astronomer.core.jobs import run_job
+
+    return run_job(args.job_dir)
+
+
+def cmd_quicklook(args: argparse.Namespace, store: CredentialStore) -> int:
+    from pathlib import Path
+
+    from agentic_astronomer.core.quicklook import render_mosaic, render_png
+
+    files: list[Path] = []
+    for raw in args.paths:
+        path = Path(raw)
+        files.extend(sorted(path.glob("*.fits")) if path.is_dir() else [path])
+    if len(files) == 1:
+        _print({"png": str(render_png(files[0], args.out, method=args.stretch))})
+    else:
+        first = Path(args.paths[0])
+        out = args.out or str((first if first.is_dir() else files[0].parent) / "mosaic.png")
+        _print(
+            render_mosaic(files, out, method=args.stretch, sample=args.sample, tile_px=args.tile_px)
+        )
+    return 0
+
+
+def cmd_citations(args: argparse.Namespace, store: CredentialStore) -> int:
+    from agentic_astronomer.core.citations import collect_citations
+
+    result = collect_citations(args.paths)
+    print(result["acknowledgement"] or "No provenance files found.")
+    return 0
+
+
 COMMANDS: dict[str, Callable[[argparse.Namespace, CredentialStore], int]] = {
     "login": cmd_login,
     "logout": cmd_logout,
     "auth-status": cmd_auth_status,
+    "batch-cutouts": cmd_batch,
+    "job-status": cmd_job_status,
+    "cancel-job": cmd_cancel_job,
+    "run-job": cmd_run_job,
+    "quicklook": cmd_quicklook,
+    "citations": cmd_citations,
 }
 
 

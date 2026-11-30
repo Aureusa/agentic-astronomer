@@ -67,6 +67,21 @@ All notable changes to this project are documented here. The format follows
     Deep-field tables).
   - Coverage maps that come back empty (e.g. an unknown MOCServer ID) count as unknown,
     not as "outside".
+- Bulk work and quick-look (Phase 3):
+  - `core.sources`: read source lists from text files (degrees, sexagesimal, names,
+    `id ra dec`), any table (column auto-detection, units, galactic) or a URL.
+  - `core.batch`: resumable, parallel batch cutouts with a manifest, per-file provenance
+    and `CITATION.txt`; positions outside the footprint are skipped without requests.
+  - `core.jobs`: background jobs with a status file; `local` (subprocess) or `slurm`
+    (`sbatch`, arguments from `AGENTIC_ASTRONOMER_SLURM_ARGS`) launchers.
+  - `core.quicklook`: FITS to PNG (asinh / linear / log / sqrt), labelled mosaics paged at
+    100 images; Pillow only. New dependency: `pillow`.
+  - `core.citations` (citation text from provenance sidecars) and `core.preview` (first rows
+    and column summaries of a saved table).
+  - CLI: `batch-cutouts`, `job-status`, `cancel-job`, `quicklook`, `citations`.
+- MCP server with 16 tools and server instructions; library errors reach the model as
+  their actionable messages (`ToolError`), unexpected ones are reported as likely bugs.
+  `quicklook` writes PNGs for the user and only returns the image to the agent on request.
 - Offline tests for all of the above; sockets are blocked unless `--remote` is given.
 - Repository skeleton (Phase 0): `agentic_astronomer` package layout, `pyproject.toml`
   (hatchling), console scripts `agentic-astronomer` and `agentic-astronomer-mcp`,

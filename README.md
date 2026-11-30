@@ -3,8 +3,8 @@
 An open-source toolbox that lets Claude and other MCP-capable agents retrieve
 astronomical data from telescope archives (Euclid, Gaia, MAST, HiPS cutouts, SIMBAD, …).
 
-> **Status: pre-alpha.** The core library and the first archives work from Python; the
-> MCP server tools come next. See [TODO.md](TODO.md) for the roadmap.
+> **Status: pre-alpha.** The library, CLI and MCP server work; skills and packaging come
+> next. See [TODO.md](TODO.md) for the roadmap.
 
 ## Archives
 
@@ -54,6 +54,34 @@ pytest --remote             # also run tests against live archives
 agentic-astronomer --version
 agentic-astronomer-mcp      # starts the MCP server on stdio
 ```
+
+## Cutouts for a whole list of objects
+
+Give a source list and get one cutout per object. The list can be a text file (one
+`RA Dec`, sexagesimal position or object name per line), any table (CSV, ECSV, FITS,
+VOTable, e.g. a `cone_search` result) or a URL; RA/Dec columns are detected.
+
+```bash
+agentic-astronomer batch-cutouts targets.csv --archive euclid-dr1 --band VIS --size 10
+# run it in the background instead (on a cluster: through Slurm)
+export AGENTIC_ASTRONOMER_SLURM_ARGS="-p cpu-short -t 02:00:00 -c 4 --mem 4G"
+agentic-astronomer batch-cutouts targets.csv --archive euclid-dr1 --band VIS --size 10 --background slurm
+agentic-astronomer job-status
+# look at them
+agentic-astronomer quicklook agentic-astronomer-data/batches/<batch>/ --sample 100
+agentic-astronomer citations agentic-astronomer-data/batches/<batch>/
+```
+
+Batches are resumable (re-running keeps finished cutouts) and write a `manifest.csv`
+with the status of every object (ok / exists / outside / failed). Objects outside the
+archive's footprint are skipped without a request.
+
+## MCP tools
+
+`resolve_object`, `list_archives`, `archive_status`, `auth_status`, `check_coverage`,
+`cone_search`, `get_cutout`, `run_query`, `search_products`, `download_product`,
+`preview_table`, `quicklook`, `citations`, `start_batch_cutouts`, `job_status`,
+`cancel_job`. Run the server with `agentic-astronomer-mcp` (stdio).
 
 ## Logging in to archives
 

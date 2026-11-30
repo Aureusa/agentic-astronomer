@@ -27,6 +27,7 @@ dependencies = [
     "mcp>=2.3,<3",  # 2.x API: mcp.server.MCPServer (was FastMCP in 1.x)
     "mocpy>=0.17",  # sky coverage maps (MOCs)
     "numpy>=1.26",
+    "pillow>=10",  # quick-look PNGs
     "pyvo>=1.5",
     "requests>=2.28",
 ]
