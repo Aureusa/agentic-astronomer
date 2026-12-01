@@ -16,9 +16,11 @@ python scripts/cutout_qc.py <folder>
 
 Writes `<folder>/qc.csv` with, per cutout: NaN fraction, fraction of pixels exactly 0
 (Euclid MER mosaics set saturated cores to 0), peak signal-to-noise, offset of the image
-centre from the requested position, duplicates, and suggested flags (`missing_data`,
-`saturated`, `truncated`, `wrong_position`, `duplicate`, `no_source`). Read its summary
-line; open `qc.csv` with `preview_table` if needed.
+centre from the requested position, pixel scale, image kind, duplicates, the area of the
+largest source, and suggested flags (`missing_data`, `saturated`, `truncated`,
+`wrong_position`, `duplicate`, `no_source`, `stack`). For blank-sky cutouts add `--blank`:
+it flags `not_blank` (a bright or dominant source) instead of `no_source`. Read its
+summary line; open `qc.csv` with `preview_table` if needed.
 
 ## 2. Look at the images
 
@@ -53,7 +55,15 @@ Do not delete or move cutouts unless the user asks.
 ## Study-specific checks
 
 The right flags depend on what the cutouts are for. If the user names a study, apply its
-criteria too and say so. General guidance:
+criteria too and say so. Read the matching reference first:
+
+| Study | Reference |
+|---|---|
+| galaxy cutouts for self-supervised pretraining (BYOL etc.) on Euclid | [reference/euclid-byol.md](reference/euclid-byol.md) |
+| blank sky for injecting simulated objects (e.g. merger fine-tuning sets) | [reference/blank-fields.md](reference/blank-fields.md) |
+
+Both write `keep.csv` (the cutouts that passed) next to `flags.csv`. Otherwise, general
+guidance:
 
 - **Machine learning / training sets:** flag anything that would teach the model artefacts:
   saturation, trails, truncation, missing data, duplicates (leak between splits).
@@ -64,7 +74,8 @@ criteria too and say so. General guidance:
   that hide the arc region, and trails crossing the centre.
 - **Photometry:** any saturation, missing data or background problem is a flag.
 
-Add a reference file under `reference/` for a study with specific criteria.
+Add a reference file under `reference/` (and a row above) for a study with specific
+criteria.
 
 ## Pitfalls
 

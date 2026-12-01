@@ -57,3 +57,29 @@ ORDER BY flux_vis_psf DESC
 Over the whole survey drop the `CONTAINS` (slower). The very brightest sources are bright
 (often saturated) stars: say so, or add `point_like_prob BETWEEN 0 AND 0.5` for galaxies.
 Add `det_quality_flag = 0` for clean photometry (it removes most of the bright end).
+
+## Example: galaxies with resolvable morphology (Walmsley et al. 2025 cuts)
+
+The selection used for Galaxy Zoo Euclid (arXiv:2503.15310, Sect. 2.1): bright *or*
+extended, VIS-detected, unlikely spurious, no Gaia match (not a star). `22.909` microJy
+is `I_E = 20.5`. For their extended catalogue, use 700 instead of 1200.
+
+```sql
+SELECT object_id, right_ascension, declination, segmentation_area, flux_segmentation,
+       mumax_minus_mag, det_quality_flag, point_like_prob
+FROM dr1.mer_catalogue_wide_survey
+WHERE 1 = CONTAINS(POINT('ICRS', right_ascension, declination),
+                   CIRCLE('ICRS', 61.24, -48.42, 0.5))
+  AND vis_det = 1 AND spurious_prob < 0.2 AND gaia_id IS NULL
+  AND (segmentation_area > 1200
+       OR (segmentation_area > 200 AND flux_segmentation BETWEEN 22.909 AND 1000000000))
+```
+
+About 4,000 rows per deg² (1200 px) or 7,800 (700 px) near EDF-S. Gaia misses saturated
+stars: drop `mumax_minus_mag < -2.6` (the stellar locus) after the query. `gaia_id IS
+NULL` means no Gaia match.
+
+**PSF fluxes are wrong for big sources.** `flux_vis_psf` is NaN for ~15 % of sources
+larger than 300 px and far too low for extended galaxies (5.8 microJy for a 54,000 px
+galaxy whose `flux_segmentation` is 3,350). Use `flux_segmentation` for galaxy
+brightness.

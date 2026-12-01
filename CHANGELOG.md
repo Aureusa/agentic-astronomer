@@ -8,6 +8,28 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Study references for `inspect-cutouts`: `reference/euclid-byol.md` (galaxy cutouts
+  for self-supervised pretraining, with the Walmsley et al. 2025 selection) and
+  `reference/blank-fields.md` (blank sky for injected simulations). Both write
+  `keep.csv`.
+- `cutout_qc.py --blank`: `not_blank` flag (largest source > 5 % of the cutout or peak
+  > 100 sigma) instead of `no_source`; new columns `largest_source_fraction`,
+  `source_fraction`, `pixel_scale_arcsec`, `image_kind`; new `stack` flag for Euclid
+  observation-stack cutouts.
+- `find_empty_positions.py`: halo radii for Gaia stars (any non-Euclid archive), and
+  `--registry`, a per-project record of used blank positions;
+  new positions never overlap earlier ones and IDs continue across runs.
+- Euclid catalogue reference: the Walmsley et al. 2025 morphology selection as ADQL,
+  and a warning that `flux_vis_psf` is NaN or far too low for large sources.
+
+### Fixed
+
+- `find_empty_positions.py` selected on `flux_vis_psf`, which is NaN for ~15 % of large
+  galaxies and saturated stars, and treated every source as a point; it now uses
+  `flux_segmentation` and keeps positions clear of each source's isophotal extent.
+- `cutout_qc.py` flagged 1 px rounding differences in shape as `truncated` (64 of 99
+  cutouts in one batch); it now allows 2 px.
+
 - Core library (Phase 1):
   - `core.results`: `TableResult` / `ImageResult` with `.summary()`;
     `TableResult.from_table` writes a table capped at `max_rows` and reports truncation;

@@ -42,6 +42,10 @@ Euclid: table names, columns, and two traps:
 - Sorting the whole 888 M-row Wide Survey table works but is slow; restricting to an area
   (`CONTAINS(POINT(...), CIRCLE(...))`) is faster and often what the user means.
 
+For galaxies big or bright enough to show structure (morphology, pretraining sets), use
+the Walmsley et al. 2025 cuts in the catalogue reference and see inspect-cutouts'
+[reference/euclid-byol.md](../inspect-cutouts/reference/euclid-byol.md).
+
 Check the table with `preview_table` (are the values finite and plausible?) before
 starting the batch.
 
@@ -83,13 +87,34 @@ python scripts/find_empty_positions.py --archive euclid-dr1 --centre "61.24 -48.
     --field-arcmin 20 --size 10 --n 10 --mag-limit 25 --out empty_positions.csv
 ```
 
-It fetches the catalogue in the field (Euclid MER for Euclid fields; Gaia elsewhere),
-estimates the typical source separation (about 1/sqrt(density)), puts a grid over the
-field, keeps points whose nearest catalogued source is farther than the cutout's
-half-diagonal, inside the footprint and away from the field edge, picks the best `n` that
-are at least two cutout sizes apart, and writes them. Then run a batch on that CSV.
-State the size, band and magnitude limit in the answer: "empty" only means "nothing
-catalogued brighter than X".
+It fetches the catalogue in the field, puts a grid over it, keeps points farther from
+every catalogued source than the cutout's half-diagonal plus the source's own extent
+(galaxy size for Euclid MER; a halo radius growing with brightness for Gaia stars),
+inside the footprint and away from the field edge, picks the best `n` at least two
+cutout sizes apart, and writes them. Then run a batch on that CSV.
+
+Which catalogue and which images:
+
+| Images from | `--archive` | Catalogue used | `--mag-limit` |
+|---|---|---|---|
+| Euclid DR1 / Q1 | `euclid-dr1` / `euclid-q1` | Euclid MER (VIS segmentation mag) | 24-25 |
+| anything else (hips2fits, mast) | that archive | Gaia DR3 (G) | 21 = every Gaia source |
+
+**Gaia has no images.** "Empty cutouts from Gaia" / "Gaia-empty fields" means positions
+with no Gaia source, imaged with an imaging survey: pick the one that fits the request
+(hips2fits `PanSTARRS-r` north of Dec -30, `DSS2-red` anywhere, `2MASS-K` for infrared,
+Euclid where covered) and say which. Gaia stops at G ~ 21, so deep images of Gaia-empty
+fields still show faint galaxies: say so.
+
+State the catalogue, size, band and magnitude limit in the answer: "empty" only means
+"nothing catalogued brighter than X". After the batch, check the pixels with
+inspect-cutouts' `cutout_qc.py <folder> --blank` (any survey).
+
+**Never reuse sky when the user needs distinct backgrounds** (one per simulated object,
+or "new ones, not the ones from before"): pass `--registry <project>/blank_registry.csv`.
+New positions then avoid every earlier one of that project, across sessions. For
+backgrounds to inject simulations into, follow inspect-cutouts'
+[reference/blank-fields.md](../inspect-cutouts/reference/blank-fields.md).
 
 ## Pitfalls
 
