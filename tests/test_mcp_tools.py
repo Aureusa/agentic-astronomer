@@ -39,6 +39,8 @@ EXPECTED_TOOLS = {
     "download_data_file",
     "job_status",
     "cancel_job",
+    "get_psf",
+    "start_psf_batch",
 }
 
 

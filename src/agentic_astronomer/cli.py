@@ -79,6 +79,36 @@ def build_parser() -> argparse.ArgumentParser:
         help="run as a background job (slurm: sbatch with $AGENTIC_ASTRONOMER_SLURM_ARGS)",
     )
 
+    psf = sub.add_parser(
+        "psf",
+        help="PSF image at a position (survey model, library or empirical from stars)",
+        description="Save the PSF of an archive's band at a position as a FITS image "
+        "(odd size, sum 1, peak centred). Euclid: MER PSF grid; mast: HST/JWST library "
+        "('HST:F814W', 'JWST:F200W'); any archive with cutouts: --method empirical.",
+    )
+    psf.add_argument("target", help="object name or coordinates")
+    psf.add_argument("--archive", required=True)
+    psf.add_argument("--band")
+    psf.add_argument("--method", default="auto", choices=["auto", "model", "empirical"])
+    psf.add_argument("--size-px", type=int)
+    psf.add_argument("--out-dir")
+
+    psfb = sub.add_parser(
+        "psf-batch",
+        help="PSFs for many positions and/or surveys (one FITS each, cubes, manifest)",
+    )
+    psfb.add_argument(
+        "surveys", nargs="+", help="'<archive>:<band>', e.g. euclid-dr1:VIS mast:JWST:F200W"
+    )
+    where = psfb.add_mutually_exclusive_group(required=True)
+    where.add_argument("--sources", help="source-list file or URL")
+    where.add_argument("--target", help="one object name or position")
+    psfb.add_argument("--method", default="auto", choices=["auto", "model", "empirical"])
+    psfb.add_argument("--size-px", type=int)
+    psfb.add_argument("--name")
+    psfb.add_argument("--out-dir")
+    psfb.add_argument("--background", choices=["local", "slurm"])
+
     jstatus = sub.add_parser("job-status", help="status of a background job (or list jobs)")
     jstatus.add_argument("job_id", nargs="?")
     jstatus.add_argument("--out-dir")
@@ -204,6 +234,45 @@ def cmd_batch(args: argparse.Namespace, store: CredentialStore) -> int:
     return 0
 
 
+def cmd_psf(args: argparse.Namespace, store: CredentialStore) -> int:
+    from pathlib import Path
+
+    from agentic_astronomer.archives import get_archive
+    from agentic_astronomer.core.coords import parse_target
+
+    result = get_archive(args.archive).psf(
+        parse_target(args.target).coord,
+        band=args.band,
+        size_px=args.size_px,
+        method=args.method,
+        out_dir=Path(args.out_dir) if args.out_dir else None,
+    )
+    _print(result.summary())
+    return 0
+
+
+def cmd_psf_batch(args: argparse.Namespace, store: CredentialStore) -> int:
+    from dataclasses import asdict
+
+    from agentic_astronomer.core.jobs import start_job
+    from agentic_astronomer.core.psf_batch import PSFBatchSpec, run_psf_batch
+
+    spec = PSFBatchSpec(
+        surveys=args.surveys,
+        sources=args.sources,
+        target=args.target,
+        method=args.method,
+        size_px=args.size_px,
+        name=args.name,
+        out_dir=args.out_dir,
+    )
+    if args.background:
+        _print(start_job("psf-batch", asdict(spec), launcher=args.background))
+        return 0
+    _print(run_psf_batch(spec).summary())
+    return 0
+
+
 def cmd_job_status(args: argparse.Namespace, store: CredentialStore) -> int:
     from agentic_astronomer.core.jobs import job_status, list_jobs
 
@@ -288,6 +357,8 @@ COMMANDS: dict[str, Callable[[argparse.Namespace, CredentialStore], int]] = {
     "quicklook": cmd_quicklook,
     "citations": cmd_citations,
     "target-cutouts": cmd_target,
+    "psf": cmd_psf,
+    "psf-batch": cmd_psf_batch,
 }
 
 

@@ -44,6 +44,7 @@ from agentic_astronomer.core.errors import (
 from agentic_astronomer.core.limits import DEFAULT_MAX_DOWNLOAD_MB, DEFAULT_MAX_ROWS
 from agentic_astronomer.core.output import output_dir, output_path
 from agentic_astronomer.core.provenance import Provenance, write_provenance
+from agentic_astronomer.core.psf import PSFResult, save_psf
 from agentic_astronomer.core.results import DownloadResult, ImageResult, TableResult, image_stats
 
 SERVICE_URL = "https://mast.stsci.edu"
@@ -99,8 +100,8 @@ class Mast(Archive):
         "observations near a position and download their products (size-checked); TESS "
         "(TESScut) and HST (HAPcut) cutouts."
     )
-    capabilities = frozenset({Capability.PRODUCTS, Capability.CUTOUT})
-    bands = ("TESS", "TESS:<sector>", "HST:<filter>")
+    capabilities = frozenset({Capability.PRODUCTS, Capability.CUTOUT, Capability.PSF})
+    bands = ("TESS", "TESS:<sector>", "HST:<filter>", "JWST:<filter> (PSF only)")
     service_url = SERVICE_URL
 
     auth_method = AuthMethod.TOKEN
@@ -357,6 +358,67 @@ class Mast(Archive):
             return self._tess_cutout(coord, size_arcsec, detail, out_dir)
         return self._hst_cutout(coord, size_arcsec, detail, out_dir)
 
+    def psf(
+        self,
+        coord: SkyCoord,
+        *,
+        band: str | None = None,
+        size_px: int | None = None,
+        method: str = "auto",
+        out_dir: Path | None = None,
+    ) -> PSFResult:
+        """HST / JWST PSF from STScI's empirical PSF library (band 'HST:F814W',
+        'HST:WFC3IR:F160W', 'JWST:F200W', 'JWST:NRCB1:F200W', 'JWST:MIRI:F770W', ...).
+
+        The library PSF is for a detector position, not a sky position: the grid point
+        nearest the detector centre is used (the notes say which). Native pixels, 25 x 25
+        px at most (larger ``size_px`` is zero-padded). ``method='empirical'`` builds it
+        from stars in a HAPcut image instead (HST only, small fields)."""
+        if method == "empirical":
+            return super().psf(coord, band=band, size_px=size_px, method=method, out_dir=out_dir)
+        if method not in ("auto", "model"):
+            raise InvalidQueryError("method must be 'auto', 'model' or 'empirical'.")
+        from agentic_astronomer.archives.clients import stdpsf
+        from agentic_astronomer.core.cache import default_cache_dir
+
+        mission, instrument, detector, filt = parse_psf_band(band)
+        try:
+            entries = stdpsf.list_library()
+            entry = stdpsf.choose(entries, mission, filt, instrument, detector)
+            path = stdpsf.download(entry, default_cache_dir() / "stdpsf")
+            image, grid_xy, k = stdpsf.native_psf(path)
+        except LookupError as exc:
+            raise InvalidQueryError(str(exc)) from exc
+        except (OSError, ValueError) as exc:
+            raise ArchiveUnavailableError(
+                f"Could not get the {mission} PSF library file ({type(exc).__name__}: "
+                f"{short_message(exc)}). Try again later."
+            ) from exc
+        parts = [mission, entry.instrument, entry.detector, entry.filter]
+        label = ":".join(p for p in parts if p)
+        notes = [
+            f"Library PSF {entry.url.rsplit('/', 1)[1]}, grid point {k} at detector pixel "
+            f"{grid_xy} (nearest the detector centre); 4x supersampled in the file, native "
+            "pixels here. PSFs vary across the detector and with time (focus, breathing)."
+        ]
+        return save_psf(
+            image,
+            archive=self.name,
+            citation=self.citation() + " " + stdpsf.CITATION[mission],
+            pixel_scale_arcsec=entry.pixel_scale_arcsec,
+            kind="library",
+            source=f"STScI empirical PSF library ({label})",
+            band=label,
+            coord=coord,
+            size_px=size_px or 25,
+            query={"band": label, "library_url": entry.url, "grid_index": k},
+            service_url=entry.url,
+            release=f"STDPSF {entry.variant}".strip(),
+            notes=notes,
+            extra={"library": {"url": entry.url, "grid_xy": list(grid_xy), "index": k}},
+            out_dir=out_dir,
+        )
+
     def _tess_cutout(
         self, coord: SkyCoord, size_arcsec: float, sector: str | None, out_dir: Path | None
     ) -> ImageResult:
@@ -478,6 +540,28 @@ class Mast(Archive):
             notes=notes,
             expected=(coord, size_arcsec),
         )
+
+
+def parse_psf_band(band: str | None) -> tuple[str, str | None, str | None, str]:
+    """'HST:F814W' / 'HST:WFC3IR:F160W' / 'JWST:F200W' / 'JWST:NRCB1:F200W' /
+    'JWST:MIRI:F770W' -> (mission, instrument, detector, filter)."""
+    parts = [p.strip().upper() for p in (band or "").split(":") if p.strip()]
+    if len(parts) < 2 or parts[0] not in ("HST", "JWST"):
+        raise InvalidQueryError(
+            "MAST PSFs need band='HST:<filter>' or 'JWST:<filter>', optionally with the "
+            "instrument or NIRCam detector: 'HST:WFC3IR:F160W', 'HST:ACSWFC:F814W', "
+            "'JWST:NIRCAM:F200W', 'JWST:NRCB1:F200W', 'JWST:MIRI:F770W', 'JWST:NIRISS:F150W'."
+        )
+    mission, filt = parts[0], parts[-1]
+    instrument = detector = None
+    if len(parts) == 3:
+        if parts[1].startswith("NRC"):
+            instrument, detector = "NIRCAM", parts[1]
+        else:
+            instrument = parts[1].replace("/", "").replace("-", "")
+    if mission == "JWST" and instrument is None:
+        instrument = "NIRCAM"
+    return mission, instrument, detector, filt
 
 
 def _hap_filter(path: Path) -> str:

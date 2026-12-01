@@ -55,7 +55,9 @@ async def test_server_over_stdio_lists_tools() -> None:
         init = await session.initialize()
         assert init.server_info.name == "agentic-astronomer"
         result = await session.list_tools()
-        assert len(result.tools) == 19
+        from test_mcp_tools import EXPECTED_TOOLS
+
+        assert len(result.tools) == len(EXPECTED_TOOLS)
         assert init.instructions and "start_batch_cutouts" in init.instructions
 
 

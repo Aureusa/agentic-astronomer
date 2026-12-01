@@ -91,8 +91,9 @@ class Hips2Fits(Archive):
         "FITS cutouts from any of the ~1,000 HiPS image surveys (DSS2, 2MASS, Pan-STARRS, "
         "AllWISE, GALEX, ...). Pass the survey as band: a short name or a HiPS ID."
     )
-    capabilities = frozenset({Capability.CUTOUT})
+    capabilities = frozenset({Capability.CUTOUT, Capability.PSF})
     bands = tuple(SURVEYS)
+    max_cutout_arcsec = MAX_SIZE_ARCSEC
     service_url = SERVICE_URL
 
     def __init__(self, session: Any = None) -> None:

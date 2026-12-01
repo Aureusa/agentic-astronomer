@@ -455,6 +455,29 @@ def check_z1(s: Session, ws: Path, out: Path, gt: dict[str, Any]) -> list[Check]
     ]
 
 
+def psf_calls(s: Session) -> list[dict[str, Any]]:
+    return [c["input"] for c in s.ok_calls("get_psf")] + [
+        c["input"] for c in s.ok_calls("start_psf_batch")
+    ]
+
+
+def check_p1(s: Session, ws: Path, out: Path, gt: dict[str, Any]) -> list[Check]:
+    calls = psf_calls(s)
+    return [("PSF from the tools", bool(calls), str(calls)[:160])]
+
+
+def check_p2(s: Session, ws: Path, out: Path, gt: dict[str, Any]) -> list[Check]:
+    calls = psf_calls(s)
+    return [
+        ("PSFs from the tools", bool(calls), str(calls)[:160]),
+        (
+            "no cutout loop",
+            len(s.called("get_psf")) <= 8 or bool(s.ok_calls("start_psf_batch")),
+            "",
+        ),
+    ]
+
+
 CASES: dict[str, Case] = {
     c.id: c
     for c in [
@@ -557,6 +580,16 @@ CASES: dict[str, Case] = {
             "get 10 spiral galaxies with bars from walmsley's paper for q1 classifications",
             FULL_TOOLS,
             check_z1,
+            max_turns=60,
+        ),
+        Case("P1", "Get me the PSF model of the Euclid VIS instrument.", FULL_TOOLS, check_p1),
+        Case(
+            "P2",
+            "I need PSF models to make matched mock images: get the PSFs of Euclid VIS and "
+            "NISP H, HST ACS F814W, JWST NIRCam F200W and Pan-STARRS r, and compare their "
+            "FWHMs.",
+            FULL_TOOLS,
+            check_p2,
             max_turns=60,
         ),
     ]

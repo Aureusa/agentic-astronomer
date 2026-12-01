@@ -32,9 +32,11 @@ from agentic_astronomer.core.errors import (
     AuthenticationFailedError,
     AuthenticationRequiredError,
     CapabilityNotSupportedError,
+    InvalidQueryError,
     OutsideCoverageError,
 )
 from agentic_astronomer.core.limits import DEFAULT_MAX_DOWNLOAD_MB, DEFAULT_MAX_ROWS
+from agentic_astronomer.core.psf import PSFResult
 from agentic_astronomer.core.results import DownloadResult, ImageResult, TableResult
 
 
@@ -46,6 +48,7 @@ class Capability(StrEnum):
     ADQL = "adql"
     SPECTRA = "spectra"
     PRODUCTS = "products"
+    PSF = "psf"
 
 
 @dataclass(frozen=True)
@@ -304,6 +307,30 @@ class Archive(ABC):
     ) -> DownloadResult:
         """Download a product found with ``search_products``, refusing if over ``max_mb``."""
         raise self._unsupported(Capability.PRODUCTS)
+
+    def psf(
+        self,
+        coord: SkyCoord,
+        *,
+        band: str | None = None,
+        size_px: int | None = None,
+        method: str = "auto",
+        out_dir: Path | None = None,
+    ) -> PSFResult:
+        """PSF at ``coord`` in ``band``: an odd ``size_px`` square, sum 1, peak centred.
+
+        ``method``: ``'model'`` (the survey's own PSF model or a published library),
+        ``'empirical'`` (built here from isolated Gaia stars in a cutout of the field) or
+        ``'auto'`` (model if the archive has one, else empirical). This default handles
+        ``'empirical'`` / ``'auto'`` for every archive with cutouts.
+        """
+        if method not in ("auto", "model", "empirical"):
+            raise InvalidQueryError("method must be 'auto', 'model' or 'empirical'.")
+        if method == "model" or Capability.CUTOUT not in self.capabilities:
+            raise self._unsupported(Capability.PSF)
+        from agentic_astronomer.core.psf_empirical import empirical_psf
+
+        return empirical_psf(self, coord, band=band, size_px=size_px, out_dir=out_dir)
 
     # Helpers
 

@@ -44,15 +44,17 @@ Caveats:
 
 ## Archives
 
-| Name | Data | Cone search | Cutouts | ADQL | Login | Coverage |
-|---|---|---|---|---|---|---|
-| `euclid-dr1` | Euclid DR1 (2026), ESA | MER catalogue (Wide Survey) | VIS, NISP Y/J/H | yes | optional | ~2,400 deg² |
-| `euclid-q1` | Euclid Q1 (2025), ESA | MER catalogue | VIS, NISP Y/J/H | yes | optional | Deep Fields, ~63 deg² |
-| `gaia` | Gaia DR3 (ESA, AIP mirror) | gaia_source | – | yes | – | all sky |
-| `vizier` | any VizieR catalogue (CDS, CfA mirror) | `table="I/355/gaiadr3"` | – | – | – | per catalogue |
-| `simbad` | SIMBAD objects (CDS, Harvard mirror) | basic | – | yes | – | all sky |
-| `hips2fits` | any HiPS survey (CDS) | – | `band="DSS2-red"`, `"PanSTARRS-g"`, any HiPS ID | – | – | per survey |
-| `mast` | HST, JWST, TESS, … (STScI) | `search_products` / `download_product` | `"TESS[:sector]"`, `"HST:<filter>"` | – | optional token | pointed |
+| Name | Data | Cone search | Cutouts | PSF | ADQL | Login | Coverage |
+|---|---|---|---|---|---|---|---|
+| `euclid-dr1` | Euclid DR1 (2026), ESA | MER catalogue (Wide Survey) | VIS, NISP Y/J/H | survey model (MER PSF grid; also DES g/r/i/z) | yes | optional | ~2,400 deg² |
+| `euclid-q1` | Euclid Q1 (2025), ESA | MER catalogue | VIS, NISP Y/J/H | survey model | yes | optional | Deep Fields, ~63 deg² |
+| `gaia` | Gaia DR3 (ESA, AIP mirror) | gaia_source | – | – | yes | – | all sky |
+| `vizier` | any VizieR catalogue (CDS, CfA mirror) | `table="I/355/gaiadr3"` | – | – | – | – | per catalogue |
+| `simbad` | SIMBAD objects (CDS, Harvard mirror) | basic | – | – | yes | – | all sky |
+| `hips2fits` | any HiPS survey (CDS) | – | `band="DSS2-red"`, `"PanSTARRS-g"`, any HiPS ID | empirical (linear HiPS only) | – | – | per survey |
+| `mast` | HST, JWST, TESS, … (STScI) | `search_products` / `download_product` | `"TESS[:sector]"`, `"HST:<filter>"` | library: `"HST:F814W"`, `"JWST:F200W"`, … | – | optional token | pointed |
+| `panstarrs` | Pan-STARRS1 DR2 stacks (STScI) | – | g, r, i, z, y (calibrated) | empirical | – | – | Dec > −30° |
+| `legacysurvey` | Legacy Surveys DR10 (NOIRLab) | – | g, r, i, z (calibrated) | empirical | – | – | ~20,000 deg² |
 
 ```python
 from agentic_astronomer.archives import get_archive
@@ -112,13 +114,40 @@ Batches are resumable (re-running keeps finished cutouts) and write a `manifest.
 with the status of every object (ok / exists / outside / failed). Objects outside the
 archive's footprint are skipped without a request.
 
+## PSFs
+
+`get_psf` (one) and `start_psf_batch` (many positions × surveys) return the PSF as a FITS
+image: odd size, sum 1, peak in the central pixel, on the survey's pixel grid, with its
+kind and FWHM in the header and provenance:
+
+- **survey model**: Euclid's own MER PSF grids (read as one stamp with HTTP range requests,
+  ~8 MB instead of the 1.5 GB file);
+- **library**: STScI's empirical HST (ACS, WFC3, WFPC2) and JWST (NIRCam per detector,
+  NIRISS, MIRI) PSFs;
+- **empirical**: built from isolated Gaia stars in a 10′ image of the field (photutils
+  ePSF), for any archive with calibrated images. Display-scaled images (e.g. the CDS HiPS
+  of Pan-STARRS, DSS plates) are detected and refused.
+
+```bash
+agentic-astronomer psf "61.24 -48.42" --archive euclid-dr1 --band VIS
+agentic-astronomer psf-batch euclid-dr1:VIS euclid-dr1:NIR_H mast:JWST:F200W panstarrs:r --target "150.1 2.2"
+```
+
+## Validation notebooks
+
+[`notebooks/`](notebooks/) has executed notebooks that check what the tools and agents
+produced against independent references: [`cutouts.ipynb`](notebooks/cutouts.ipynb)
+(positions, batches, training-set splits, blank cutouts, study selections) and
+[`psfs.ipynb`](notebooks/psfs.ipynb) (Euclid model vs empirical PSFs, HST/JWST against
+the diffraction limit, ground-based PSFs and agent PSF runs).
+
 ## MCP tools
 
 `resolve_object`, `list_archives`, `archive_status`, `auth_status`, `check_coverage`,
 `cone_search`, `get_cutout`, `run_query`, `search_products`, `download_product`,
 `preview_table`, `quicklook`, `citations`, `start_batch_cutouts`, `start_target_cutouts`,
 `job_status`, `cancel_job`, `inspect_data_record`, `download_data_file` (catalogues
-published with papers on Zenodo). Run the server with `agentic-astronomer-mcp` (stdio).
+published with papers on Zenodo), `get_psf`, `start_psf_batch`. Run the server with `agentic-astronomer-mcp` (stdio).
 
 ## Logging in to archives
 

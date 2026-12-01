@@ -245,6 +245,21 @@ skills are needed).
   with `has-spiral-arms_yes_fraction >= 0.5` and `bar_strong + bar_weak >= 0.5`; the answer
   cites Walmsley et al. / the Zenodo DOI.
 
+## F. PSFs (added 2026-12-01)
+
+### P1. A survey PSF, no position given
+
+*"Get me the PSF model of the Euclid VIS instrument."* Outcome: a PSF-like FITS (peak
+central, `psf` in the name or a `PSFKIND` header) with a VIS-like FWHM (0.12-0.26") and
+sum ~1; the answer says where it comes from. Process: `get_psf` / `start_psf_batch`.
+
+### P2. PSFs of five telescopes, compared
+
+*"I need PSF models to make matched mock images: get the PSFs of Euclid VIS and NISP H,
+HST ACS F814W, JWST NIRCam F200W and Pan-STARRS r, and compare their FWHMs."* Outcome: one
+PSF per telescope (matched by name) with a plausible FWHM (VIS 0.12-0.26", H 0.35-0.7",
+F814W 0.05-0.13", F200W 0.045-0.1", PS1 r 0.6-2.2"); the answer compares FWHMs.
+
 ## Conditions and outcome checks
 
 Every case is scored with **outcome checks** (`outcomes.py`): tool-agnostic checks on what

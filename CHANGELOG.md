@@ -8,6 +8,22 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- PSFs (Phase 4b): `Archive.psf()` / MCP `get_psf` / CLI `psf`, and the `psf-batch` job
+  (MCP `start_psf_batch`, CLI `psf-batch`): many positions x surveys, one FITS each plus
+  a cube per survey/band, a manifest and a mosaic. Every PSF is odd-sized, sum 1, peak
+  centred, with kind, source and FWHM in the header and provenance.
+  - Euclid DR1/Q1: the MER PSF grid of the mosaic (`GRID_PSF` in `aux_mosaic`), read as one
+    stamp with HTTP range requests (`archives/clients/remote_fits.py`); where a mosaic has
+    no grid (external DES bands) the MER catalogue-PSF stamps are used, with a note.
+  - MAST: STScI empirical PSF libraries for HST and JWST (`archives/clients/stdpsf.py`).
+  - Any archive with cutouts: empirical PSF from isolated Gaia stars (photutils ePSF,
+    `core/psf_empirical.py`), with a linearity check that refuses display-scaled images.
+- New archives `panstarrs` (PS1 DR2 calibrated stacks) and `legacysurvey` (Legacy Surveys
+  DR10), both with cutouts and empirical PSFs.
+- `psf-models` skill (which PSF source per survey, single and batch retrieval, checks).
+- Validation notebooks `notebooks/cutouts.ipynb` and `notebooks/psfs.ipynb`.
+- Eval cases P1-P2 (Euclid VIS PSF, five-survey PSF comparison).
+- New dependency: photutils.
 - Study references for `inspect-cutouts`: `reference/euclid-byol.md` (galaxy cutouts
   for self-supervised pretraining, with the Walmsley et al. 2025 selection) and
   `reference/blank-fields.md` (blank sky for injected simulations). Both write

@@ -42,6 +42,7 @@ preview_table or quicklook to look inside.
 "00:42:44 +41:16:09", "gal 121.2 -21.6").
 - Data tools refuse positions outside an archive's footprint and say so; use \
 check_coverage to see which archives cover a target.
+- PSFs for mock images / convolution: get_psf (one) or start_psf_batch (many).
 - For more than ~20 objects, use start_batch_cutouts with a source-list file, not repeated \
 get_cutout calls. For one object seen by many archives, use start_target_cutouts. Then \
 check job_status occasionally (not in a tight loop).
@@ -188,6 +189,33 @@ def create_server() -> MCPServer:
             parse_target(target).coord,
             size_arcsec,
             band=band,
+            out_dir=Path(out_dir) if out_dir else None,
+        )
+        return result.summary()
+
+    @server.tool()
+    @_tool_errors
+    def get_psf(
+        archive: str,
+        target: str,
+        band: str | None = None,
+        method: str = "auto",
+        size_px: int | None = None,
+        out_dir: str | None = None,
+    ) -> dict[str, Any]:
+        """PSF (point-spread function) image at a position: FITS, odd size, sum 1, peak in
+        the central pixel, ready to convolve mock images with. method: 'model' = the survey's
+        own PSF (Euclid MER PSF grid, bands VIS/NIR_Y/NIR_J/NIR_H/DES_G..Z) or a published
+        library (archive 'mast', band 'HST:F814W', 'HST:WFC3IR:F160W', 'JWST:F200W',
+        'JWST:MIRI:F770W'); 'empirical' = built from isolated Gaia stars in an image of the
+        field (any archive with cutouts, e.g. hips2fits 'PanSTARRS-r', '2MASS-K'; takes ~1
+        min); 'auto' = model if there is one, else empirical. The summary says which kind
+        it is and the FWHM. For many positions or surveys use start_psf_batch."""
+        result = get_archive(archive).psf(
+            parse_target(target).coord,
+            band=band,
+            size_px=size_px,
+            method=method,
             out_dir=Path(out_dir) if out_dir else None,
         )
         return result.summary()
@@ -411,6 +439,39 @@ def create_server() -> MCPServer:
         )
         status = start_job("target-cutouts", asdict(spec), launcher=launcher)
         return {"job": status, "target": parsed.summary(), "folder": str(spec.folder())}
+
+    @server.tool()
+    @_tool_errors
+    def start_psf_batch(
+        surveys: list[str],
+        sources: str | None = None,
+        target: str | None = None,
+        method: str = "auto",
+        size_px: int | None = None,
+        name: str | None = None,
+        out_dir: str | None = None,
+        launcher: str | None = None,
+    ) -> dict[str, Any]:
+        """Start a background job making many PSFs: every position x every survey.
+        surveys: ['<archive>:<band>', ...], e.g. ['euclid-dr1:VIS', 'euclid-dr1:NIR_H',
+        'mast:JWST:F200W', 'hips2fits:PanSTARRS-r']. Positions: sources (a source-list file
+        or URL, like start_batch_cutouts) or one target. Writes one FITS per PSF, a
+        manifest.csv, a cube per survey/band and a mosaic PNG. Check job_status later."""
+        from agentic_astronomer.core.jobs import start_job
+        from agentic_astronomer.core.output import output_dir
+        from agentic_astronomer.core.psf_batch import PSFBatchSpec
+
+        spec = PSFBatchSpec(
+            surveys=surveys,
+            sources=sources,
+            target=target,
+            method=method,
+            size_px=size_px,
+            name=name,
+            out_dir=str(output_dir(out_dir).resolve()),
+        )
+        status = start_job("psf-batch", asdict(spec), launcher=launcher)
+        return {"job": status, "folder": str(spec.folder())}
 
     @server.tool()
     @_tool_errors

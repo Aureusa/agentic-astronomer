@@ -1,4 +1,5 @@
-"""Background jobs for long work (batch cutouts), tracked through a status file.
+"""Background jobs for long work (batch cutouts, target cutouts, PSF batches), tracked
+through a status file.
 
 A job is a directory ``<out_dir>/jobs/<job id>/`` with ``spec.json`` (what to do),
 ``status.json`` (updated by the worker) and ``log.txt``. The worker is
@@ -31,12 +32,13 @@ from typing import Any
 from agentic_astronomer.core.batch import BatchSpec, run_batch_cutouts
 from agentic_astronomer.core.errors import InvalidQueryError, short_message
 from agentic_astronomer.core.output import output_dir
+from agentic_astronomer.core.psf_batch import PSFBatchSpec, run_psf_batch
 from agentic_astronomer.core.target import TargetSpec, run_target_cutouts
 
 LAUNCHER_ENV = "AGENTIC_ASTRONOMER_LAUNCHER"
 SLURM_ARGS_ENV = "AGENTIC_ASTRONOMER_SLURM_ARGS"
 LAUNCHERS = ("local", "slurm")
-KINDS = ("batch-cutouts", "target-cutouts")
+KINDS = ("batch-cutouts", "target-cutouts", "psf-batch")
 FINAL_STATES = ("done", "failed", "cancelled")
 
 
@@ -98,6 +100,8 @@ def start_job(
         )
     if kind == "batch-cutouts":
         BatchSpec(**spec)  # validate the fields before launching
+    elif kind == "psf-batch":
+        PSFBatchSpec(**spec)
     else:
         TargetSpec(**spec)
 
@@ -263,14 +267,17 @@ def run_job(job_dir: str | Path) -> int:
             result = run_target_cutouts(TargetSpec(**spec_data["spec"]))
             _update_status(job_dir, state="done", finished_utc=_now(), result=result.summary())
             return 0
-        if spec_data["kind"] != "batch-cutouts":
-            raise InvalidQueryError(f"Unknown job kind {spec_data['kind']!r}")
-        spec = BatchSpec(**spec_data["spec"])
 
         def progress(p: dict[str, Any]) -> None:
             _update_status(job_dir, progress=p)
 
-        summary = run_batch_cutouts(spec, progress=progress)
+        if spec_data["kind"] == "psf-batch":
+            psfs = run_psf_batch(PSFBatchSpec(**spec_data["spec"]), progress=progress)
+            _update_status(job_dir, state="done", finished_utc=_now(), result=psfs.summary())
+            return 0
+        if spec_data["kind"] != "batch-cutouts":
+            raise InvalidQueryError(f"Unknown job kind {spec_data['kind']!r}")
+        summary = run_batch_cutouts(BatchSpec(**spec_data["spec"]), progress=progress)
     except Exception as exc:
         traceback.print_exc()
         _update_status(

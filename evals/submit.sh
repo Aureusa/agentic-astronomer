@@ -5,7 +5,7 @@
 set -eo pipefail
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 RUN=$(realpath -m "$1"); MODEL=${2:-claude-sonnet-5-5}; shift 2 || shift $#
-CASES=${*:-"A1 A2 A3 A4 A5 B1 B2 C1 C2 C3 C4 C5 D1 D2 D3 X1 Z1"}
+CASES=${*:-"A1 A2 A3 A4 A5 B1 B2 C1 C2 C3 C4 C5 D1 D2 D3 X1 Z1 P1 P2"}
 PARTITION=${EVAL_PARTITION:-cpu-short}
 mkdir -p "$RUN/logs"
 ENV="module load Python/3.12.3-GCCcore-13.3.0 >/dev/null 2>&1; source $REPO/.venv/bin/activate; cd $REPO"

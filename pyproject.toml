@@ -29,6 +29,7 @@ dependencies = [
     "numpy>=1.26",
     "pillow>=10",  # quick-look PNGs
     "pandas>=2.1",  # parquet catalogues (astropy needs it)
+    "photutils>=2.0",  # empirical PSFs (ePSF from stars)
     "pyarrow>=15",  # parquet catalogues
     "scipy>=1.11",  # astropy catalogue matching (cross-matches)
     "pyvo>=1.5",
@@ -42,6 +43,11 @@ dev = [
     "pytest-recording>=0.13",
     "ruff>=0.6",
     "matplotlib>=3.8",  # evals/plot.py
+]
+notebooks = [
+    "matplotlib>=3.8",
+    "ipykernel>=6",
+    "nbconvert>=7",
 ]
 
 [project.scripts]
@@ -73,6 +79,13 @@ src = ["src", "tests"]
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
 
+[tool.ruff.lint.per-file-ignores]
+# Notebooks: long display lines, imports where they are used, quick inline reads.
+"notebooks/*.ipynb" = ["E501", "E702", "F401", "B905", "E402", "SIM115", "I001", "RUF005", "RUF034"]
+
+[tool.ruff.format]
+exclude = ["notebooks/*.ipynb"]
+
 [tool.mypy]
 python_version = "3.11"
 strict = true
@@ -80,5 +93,5 @@ packages = ["agentic_astronomer"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]
-module = ["astropy.*", "astroquery.*", "mocpy.*", "pyvo.*"]
+module = ["astropy.*", "astroquery.*", "mocpy.*", "pyvo.*", "photutils.*", "scipy.*"]
 ignore_missing_imports = true

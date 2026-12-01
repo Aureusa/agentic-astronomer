@@ -256,6 +256,42 @@ Phase 3, to fix failures actually seen in agent transcripts, not guessed ones.
 - [ ] A small eval set: task prompts with expected outcomes, re-run when a skill or tool
       description changes.
 
+## Phase 4b — PSF models (requested; top priority)
+
+PSFs are needed to make mock images (convolve simulations, mock2real pipelines). One
+call: `psf(target, band)` → a normalised PSF image (FITS, sum = 1) at that position, with
+pixel scale, FWHM, source of the model and a provenance sidecar. Cover as many surveys
+as possible; say clearly whether a PSF is the survey's own model or estimated from stars.
+
+- [x] Library: `core/psf.py` (PSFResult: save, normalise, FWHM, summary), Archive capability
+      `psf`, MCP tool `get_psf`, CLI `psf`.
+- [x] Euclid DR1 / Q1: the MER PSF grid of the mosaic our cutouts come from (`GRID_PSF` in
+      `<schema>.aux_mosaic`, all MER bands incl. DES g/r/i/z), one stamp via HTTP range requests.
+- [x] Any image: empirical PSF from isolated, unsaturated Gaia stars in a cutout
+      (photutils ePSF) — the fallback for Pan-STARRS, DSS, 2MASS, WISE, any HiPS survey.
+- [x] HST: STScI empirical PSF libraries (STDPSF grids per filter and detector).
+- [x] JWST: STScI empirical PSF library (NIRCam per detector, NIRISS, MIRI). STPSF (model PSFs
+      at any position/time) remains a possible optional extra.
+- [x] Several PSFs at once: list of positions / bands / surveys → one cube + table.
+- [x] Skill (`psf-models`) + eval cases P1-P2; offline tests (synthetic data). Making mock
+      images is out of scope (retrieval only).
+- [x] Calibrated ground-based images for empirical PSFs: `panstarrs`, `legacysurvey`.
+- [ ] Reader for PSFEx `.psf` files (e.g. the VIS team's per-quadrant models, Euclid
+      observation-stack PSFs `DpdVisStackedFramePSF`), for positions without a MER tile.
+- [ ] More survey models: SDSS psField, HSC PSF picker, Legacy Surveys per-brick PSFs, 2MASS/
+      WISE (unWISE) PSF models; time- and position-dependent HST/JWST PSFs (STPSF).
+
+## Phase 4c — Validation notebooks (requested)
+
+Self-contained Jupyter notebooks that show and check what the tools and agents produce,
+executed with outputs saved, under `notebooks/`.
+
+- [x] `cutouts.ipynb`: single cutouts, multi-archive target cutouts, batches from a file,
+      catalogue selections, blank cutouts (registry, `--blank` QC), study QC.
+- [x] `psfs.ipynb`: PSFs per survey and band, profiles / FWHM, variation across a field,
+      matched PSFs at one position, agent PSF runs.
+- [ ] `evals.ipynb`: the v0.1 comparison (plain vs agentic-astronomer).
+
 ## Phase 5 — Claude Code plugin + distribution
 
 - [ ] `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` (verify the
@@ -273,7 +309,13 @@ Phase 3, to fix failures actually seen in agent transcripts, not guessed ones.
 
 - [ ] More archives: Legacy Surveys / DESI, SDSS, Pan-STARRS, ESO, NED, IRSA (WISE, Spitzer), LSST/Rubin when public.
 - [ ] LOFAR (LTA / LoTSS): not in astroquery; needs its own client and `_login` wrapper.
-- [ ] Spectra retrieval (Euclid NISP, DESI, SDSS) with the same path+summary pattern.
+- [ ] Field inventory: "what is in this cutout" — region search over VizieR (top catalogues
+      by hits), Euclid MER, Gaia, SIMBAD; catalogue overlay on the quick-look.
+- [ ] Spectra retrieval (Euclid DR1 `spectra_source_*` / `combined_spectra`, SDSS/BOSS,
+      DESI via SPARCL, Gaia XP, LAMOST) with the same path+summary pattern; "spectra of every
+      galaxy in this cutout".
+- [ ] Lightcurves (future extension): TESS / Kepler / K2 (MAST), ZTF (IRSA), Gaia DR3 epoch
+      photometry, ASAS-SN; `get_lightcurve(target)` → one table per survey + a plot.
 - [ ] Async ADQL jobs for large queries (TAP async), reusing the Phase 3 job machinery.
 - [ ] Docs site (mkdocs-material) with per-archive pages.
 

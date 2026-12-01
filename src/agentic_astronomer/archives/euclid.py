@@ -4,6 +4,11 @@
   pyvo. astroquery's ``Euclid.launch_job`` logs and swallows errors (returns ``None``),
   so it cannot tell a bad query from an outage.
 - Cutouts and login use astroquery's ``Euclid`` client (cutout service).
+- PSFs come from the MER PSF grid of the mosaic a cutout would use (``GRID_PSF`` in
+  ``<schema>.aux_mosaic``): one 19200 x 19200 image per tile and band holding 160 x 160
+  PSF stamps (120 px apart, 0.1"/px), plus a table of stamp centres and FWHMs. The file is
+  1.5 GB, so only the rows around the nearest stamp are read (HTTP range requests on the
+  data service, ~8 MB per PSF).
 
 Releases (verified against the archive's TAP_SCHEMA, 2026-11-30):
 
@@ -35,6 +40,7 @@ from astropy.coordinates import SkyCoord
 
 from agentic_astronomer.archives._common import finish_image
 from agentic_astronomer.archives.base import Capability
+from agentic_astronomer.archives.clients.remote_fits import RemoteFITS
 from agentic_astronomer.archives.registry import register
 from agentic_astronomer.archives.tap import ServiceFactory, TapArchive, TapEndpoint
 from agentic_astronomer.core.auth import AuthMethod, Credentials
@@ -47,9 +53,24 @@ from agentic_astronomer.core.errors import (
 )
 from agentic_astronomer.core.limits import DEFAULT_MAX_CUTOUT_ARCSEC
 from agentic_astronomer.core.output import output_path
+from agentic_astronomer.core.psf import PSFResult, odd_size, save_psf
 from agentic_astronomer.core.results import ImageResult
 
 TAP_URL = "https://eas.esac.esa.int/tap-server/tap"
+DATA_URL = "https://eas.esac.esa.int/sas-dd/data"
+MER_PIXEL_ARCSEC = 0.1
+PSF_CELL_PX = 120
+"""MER PSF grid: stamps are centred every 120 px; the largest PSF window inside a cell."""
+MAX_EUCLID_PSF_PX = 119
+DEFAULT_EUCLID_PSF_PX = 101
+PSF_FILTERS = {
+    # band -> filter_name in mosaic_product: Euclid bands plus the external MER bands
+    "VIS": "VIS",
+    "NIR_Y": "NIR_Y",
+    "NIR_J": "NIR_J",
+    "NIR_H": "NIR_H",
+    **{f"{prefix}_{b}": f"DECAM_{b.lower()}" for prefix in ("DES", "DECAM") for b in "GRIZ"},
+}
 CUTOUT_ATTEMPTS = 3
 CUTOUT_RETRY_WAIT_S = 5.0
 _CUTOUT_LOCK = threading.Lock()
@@ -194,7 +215,9 @@ class EuclidArchive(TapArchive):
     """Shared implementation; subclasses pick a release."""
 
     euclid_release: ClassVar[EuclidRelease]
-    capabilities = frozenset({Capability.CONE_SEARCH, Capability.CUTOUT, Capability.ADQL})
+    capabilities = frozenset(
+        {Capability.CONE_SEARCH, Capability.CUTOUT, Capability.ADQL, Capability.PSF}
+    )
     bands = tuple(BANDS)
     endpoints = (TapEndpoint("ESA Euclid Science Archive", TAP_URL),)
     ra_column = "right_ascension"
@@ -244,6 +267,8 @@ class EuclidArchive(TapArchive):
         self._local = threading.local()
         self._credentials: Credentials | None = None
         self._coverage = coverage or self._default_coverage()
+        self._psf_files: dict[str, tuple[RemoteFITS, Any]] = {}
+        self._psf_lock = threading.Lock()
 
     # Release-specific bits
 
@@ -453,6 +478,174 @@ class EuclidArchive(TapArchive):
             notes=notes,
             extra={"image": {k: v for k, v in tile.items() if k != "stc_s"}},
             expected=(coord, size_arcsec),
+        )
+
+    # PSFs
+
+    def _psf_filter(self, band: str | None) -> tuple[str, str]:
+        """(band label, filter_name) for a PSF request; Euclid and external MER bands."""
+        key = (band or "VIS").strip().upper().replace("-", "_")
+        key = BAND_ALIASES.get(key, key)
+        if key not in PSF_FILTERS:
+            raise InvalidQueryError(
+                f"Unknown band {band!r} for Euclid PSFs. Use VIS, NIR_Y, NIR_J, NIR_H (Y, J, H) "
+                "or an external MER band where the tile has one: DES_G, DES_R, DES_I, DES_Z."
+            )
+        return key, PSF_FILTERS[key]
+
+    def _psf_grid(self, coord: SkyCoord, filter_name: str) -> tuple[dict[str, Any], dict[str, Any]]:
+        """The MER mosaic covering ``coord`` and the PSF file made with it: the GRID_PSF
+        (stamps on a regular grid) if there is one, else the CATALOG PSF (21 px stamps at
+        catalogue source positions; external bands such as DES only have this one)."""
+        schema = self.euclid_release.schema
+        tile, _ = self._find_image(coord, filter_name, allow_stacks=False)
+        adql = (
+            "SELECT x.file_name, x.file_path, x.stype, m.mosaic_product_oid "
+            f"FROM {schema}.mosaic_product AS m JOIN {schema}.aux_mosaic AS x "
+            "ON x.mosaic_product_oid = m.mosaic_product_oid "
+            f"WHERE m.file_name = '{tile['file_name']}' AND x.stype IN ('GRID_PSF', 'PSF') "
+            "ORDER BY x.stype ASC"
+        )
+        table, _, _ = self.run_adql(adql, 5)
+        if len(table) == 0:
+            raise ArchiveUnavailableError(
+                f"The {self.release} archive lists no PSF file for mosaic {tile['file_name']} "
+                f"({filter_name}). Use method='empirical' to estimate the PSF from stars."
+            )
+        row = {
+            k: (table[0][k].item() if hasattr(table[0][k], "item") else table[0][k])
+            for k in table.colnames
+        }
+        return tile, row
+
+    def _psf_reader(self, file_name: str) -> tuple[RemoteFITS, Any]:
+        """Remote reader and stamp table for a PSF grid file (cached per archive object)."""
+        with self._psf_lock:
+            if file_name not in self._psf_files:
+                url = (
+                    f"{DATA_URL}?file_name={file_name}"
+                    f"&release={self.euclid_release.schema}&RETRIEVAL_TYPE=FILE"
+                )
+                reader = RemoteFITS(url)
+                try:
+                    stamps = reader.table(2)
+                    reader.hdu(1)
+                except Exception as exc:
+                    raise ArchiveUnavailableError(
+                        f"Could not read the Euclid PSF grid {file_name} "
+                        f"({type(exc).__name__}: {short_message(exc)}). Try again later."
+                    ) from exc
+                self._psf_files[file_name] = (reader, stamps)
+            return self._psf_files[file_name]
+
+    def psf(
+        self,
+        coord: SkyCoord,
+        *,
+        band: str | None = None,
+        size_px: int | None = None,
+        method: str = "auto",
+        out_dir: Path | None = None,
+    ) -> PSFResult:
+        """PSF of the MER mosaic at ``coord`` (the PSF of our cutouts), from the survey's
+        own PSF grid: the stamp nearest the position (stamps are 12" apart). ``size_px``
+        odd, <= 119 (default 101 = 10.1"). ``method='empirical'`` estimates it from stars
+        in a cutout instead."""
+        if method == "empirical":
+            return super().psf(coord, band=band, size_px=size_px, method=method, out_dir=out_dir)
+        if method not in ("auto", "model"):
+            raise InvalidQueryError("method must be 'auto', 'model' or 'empirical'.")
+        size = odd_size(size_px, default=DEFAULT_EUCLID_PSF_PX)
+        if size > MAX_EUCLID_PSF_PX:
+            raise InvalidQueryError(
+                f"Euclid PSF stamps are {PSF_CELL_PX} px apart; size_px must be <= "
+                f"{MAX_EUCLID_PSF_PX}."
+            )
+        notes = list(self._require_coverage(coord))
+        band_key, filter_name = self._psf_filter(band)
+        tile, grid = self._psf_grid(coord, filter_name)
+        reader, stamps = self._psf_reader(str(grid["file_name"]))
+        from astropy.wcs import WCS
+
+        catalog = str(grid.get("stype", "GRID_PSF")) == "PSF"
+        if catalog:
+            # Packed 21 px stamps at catalogue sources: nearest by sky position.
+            stamp_px = int(reader.hdu(1).header.get("STMPSIZE", 21))
+            ra = np.asarray(stamps["RA"], float)
+            dec = np.asarray(stamps["Dec"], float)
+            sep = coord.icrs.separation(SkyCoord(ra * u.deg, dec * u.deg)).arcsec
+            i = int(np.argmin(sep))
+            offset_arcsec = float(sep[i])
+            cx = int(np.rint(float(stamps["x_center"][i]) - 1))
+            cy = int(np.rint(float(stamps["y_center"][i]) - 1))
+            half = stamp_px // 2
+            where = f'catalogue-source stamp {offset_arcsec:.1f}" from the position'
+            stamp_xy = [float(stamps["x_center"][i]), float(stamps["y_center"][i])]
+        else:
+            wcs = WCS(reader.hdu(1).header)
+            px, py = (float(v) for v in wcs.world_to_pixel(coord.icrs))
+            # Stamp table: centres in 1-based FITS pixels.
+            sx, sy = np.asarray(stamps["x"], float) - 1, np.asarray(stamps["y"], float) - 1
+            i = int(np.argmin((sx - px) ** 2 + (sy - py) ** 2))
+            cx, cy = int(np.rint(sx[i])), int(np.rint(sy[i]))
+            offset_arcsec = float(np.hypot(sx[i] - px, sy[i] - py)) * MER_PIXEL_ARCSEC
+            half = size // 2
+            where = (
+                f'grid stamp nearest the position ({offset_arcsec:.1f}" away; stamps are '
+                f'{PSF_CELL_PX * MER_PIXEL_ARCSEC:g}" apart)'
+            )
+            stamp_xy = [float(stamps["x"][i]), float(stamps["y"][i])]
+        try:
+            image = reader.image_section(1, cy - half, cy + half + 1, cx - half, cx + half + 1)
+        except Exception as exc:
+            raise ArchiveUnavailableError(
+                f"Could not read the PSF stamp from {grid['file_name']} "
+                f"({type(exc).__name__}: {short_message(exc)}). Try again later."
+            ) from exc
+        peak = np.unravel_index(int(np.argmax(image)), image.shape)
+        if max(abs(peak[0] - half), abs(peak[1] - half)) > 1:
+            raise ArchiveUnavailableError(
+                f"The PSF stamp read from {grid['file_name']} is not centred (peak at {peak}); "
+                "the file layout may have changed. Use method='empirical'."
+            )
+        notes.append(f"MER PSF {where}, mosaic {tile['file_name']}.")
+        kind_label = "catalogue PSF" if catalog else "PSF grid"
+        if catalog and size_px is None:
+            size = 2 * half + 1
+        if catalog:
+            notes.append(
+                f"This mosaic has no PSF grid, only {2 * half + 1} px catalogue PSF stamps "
+                f'({(2 * half + 1) * MER_PIXEL_ARCSEC:.1f}" across): wings beyond that are cut '
+                "off. Use method='empirical' if the wings matter."
+            )
+            if size > 2 * half + 1:
+                notes.append(f"Requested size_px={size} is zero-padded beyond the stamp.")
+        return save_psf(
+            image,
+            archive=self.name,
+            citation=self.citation(),
+            pixel_scale_arcsec=MER_PIXEL_ARCSEC,
+            kind="survey model",
+            source=f"{self.release} MER {kind_label} ({filter_name})",
+            band=band_key,
+            coord=coord,
+            size_px=size,
+            query={
+                "ra_deg": float(coord.icrs.ra.deg),
+                "dec_deg": float(coord.icrs.dec.deg),
+                "band": band_key,
+                "psf_file": f"{grid['file_path']}/{grid['file_name']}",
+                "stamp_xy_fits": stamp_xy,
+            },
+            service_url=DATA_URL,
+            release=self.release,
+            notes=notes,
+            extra={
+                "image": {"mosaic": tile["file_name"], "tile_index": tile["image_id"]},
+                "stamp_offset_arcsec": round(offset_arcsec, 2),
+            },
+            reported_fwhm_arcsec=float(stamps["FWHM"][i]),
+            out_dir=out_dir,
         )
 
 

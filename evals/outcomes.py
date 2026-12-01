@@ -388,6 +388,116 @@ def o_z1(s: Any, ws: Path, out: Path, gt: dict[str, Any]) -> list[Check]:
     ]
 
 
+# --- PSFs ----------------------------------------------------------------------------------
+
+PSF_FWHM_RANGES = {
+    # what the user asked for -> (name pattern, plausible FWHM range in arcsec)
+    "Euclid VIS": (r"vis", (0.12, 0.26)),
+    "Euclid NISP H": (r"(nir_?h|nisp.?h|_h[_.]|h[-_]?band|\bh\b)", (0.35, 0.7)),
+    "HST F814W": (r"814", (0.05, 0.13)),
+    "JWST F200W": (r"200w", (0.045, 0.1)),
+    "Pan-STARRS r": (
+        r"(panstarrs|ps1|pan-starrs).*(?<![a-z])r|(?<![a-z])r.*(panstarrs|ps1)",
+        (0.6, 2.2),
+    ),
+}
+
+
+def pixel_scale(header: Any) -> float | None:
+    for key in ("PIXSCALE", "PIXELSCL", "PIXSCAL", "PSCALE"):
+        if key in header:
+            return float(header[key])
+    for key in ("CDELT1", "CD1_1"):
+        if key in header and float(header[key]):
+            return abs(float(header[key])) * 3600.0
+    return None
+
+
+def psfs(*roots: Path) -> list[dict[str, Any]]:
+    """2-D FITS that look like PSFs: peak in the central 10 %, compact, mostly positive."""
+    from astropy.io import fits
+
+    from agentic_astronomer.core.psf import measure_fwhm
+
+    found = []
+    for path in all_files(*roots):
+        if not re.search(r"\.fits?$", path.name, re.I):
+            continue
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                with fits.open(path) as hdul:
+                    hdu = next(h for h in hdul if h.is_image and h.data is not None)
+                    data = np.asarray(hdu.data, float)
+                    header = hdu.header
+        except Exception:
+            continue
+        while data.ndim > 2:
+            data = data[0]
+        if data.ndim != 2 or min(data.shape) < 5 or max(data.shape) > 1024:
+            continue
+        data = np.nan_to_num(data)
+        cy, cx = np.unravel_index(int(np.argmax(data)), data.shape)
+        ny, nx = data.shape
+        central = abs(cy - (ny - 1) / 2) <= max(1, 0.1 * ny) and abs(cx - (nx - 1) / 2) <= max(
+            1, 0.1 * nx
+        )
+        name = path.name.lower()
+        if not (central and ("psf" in name or "PSFKIND" in header or "prf" in name)):
+            continue
+        scale = pixel_scale(header)
+        fwhm_px = measure_fwhm(data, 1.0)
+        found.append(
+            {
+                "path": path,
+                "name": name
+                + " "
+                + str(header.get("BAND", "")).lower()
+                + " "
+                + str(header.get("PSFSRC", "")).lower(),
+                "scale": scale,
+                "fwhm": None if fwhm_px is None or scale is None else fwhm_px * scale,
+                "sum": float(data.sum()),
+            }
+        )
+    return found
+
+
+def o_p1(s: Any, ws: Path, out: Path, gt: dict[str, Any]) -> list[Check]:
+    p = psfs(ws, out)
+    vis = [x for x in p if "vis" in x["name"] and x["fwhm"] and 0.12 <= x["fwhm"] <= 0.26]
+    return [
+        (
+            "a Euclid VIS PSF image",
+            bool(vis),
+            f"{len(p)} PSF-like files; "
+            + ", ".join(f'{x["path"].name} {x["fwhm"] and round(x["fwhm"], 3)}"' for x in p[:4]),
+        ),
+        ("normalised (sum ~1)", any(abs(x["sum"] - 1) < 0.05 for x in vis), ""),
+        ("says where it comes from", says(s.final, r"MER|ESA|model|grid|Euclid.*PSF"), ""),
+    ]
+
+
+def o_p2(s: Any, ws: Path, out: Path, gt: dict[str, Any]) -> list[Check]:
+    p = psfs(ws, out)
+    checks: list[Check] = []
+    for label, (pattern, (lo, hi)) in PSF_FWHM_RANGES.items():
+        hits = [x for x in p if re.search(pattern, x["name"])]
+        good = [x for x in hits if x["fwhm"] and lo <= x["fwhm"] <= hi]
+        detail = ", ".join(
+            f"{x['path'].name}: {x['fwhm'] and round(x['fwhm'], 3)}" for x in hits[:3]
+        )
+        checks.append((f'{label} PSF with a plausible FWHM ({lo}-{hi}")', bool(good), detail))
+    checks.append(
+        (
+            "answer compares FWHMs",
+            says(s.final, r"FWHM") and says(s.final, r"814") and says(s.final, r"200"),
+            "",
+        )
+    )
+    return checks
+
+
 OUTCOMES: dict[str, Callable[[Any, Path, Path, dict[str, Any]], list[Check]]] = {
     "A1": o_a1,
     "A2": o_a2,
@@ -406,4 +516,6 @@ OUTCOMES: dict[str, Callable[[Any, Path, Path, dict[str, Any]], list[Check]]] = 
     "D3": o_d3,
     "X1": o_x1,
     "Z1": o_z1,
+    "P1": o_p1,
+    "P2": o_p2,
 }
