@@ -7,7 +7,7 @@ import pytest
 from astropy import units as u
 from astropy.coordinates import SkyCoord
 
-from agentic_astronomer.core.cache import Cache, cache_key, default_cache_dir
+from skyhound.core.cache import Cache, cache_key, default_cache_dir
 
 
 def test_default_dir_from_env(isolated_cache: Path) -> None:
@@ -16,8 +16,8 @@ def test_default_dir_from_env(isolated_cache: Path) -> None:
 
 
 def test_default_dir_without_env(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("AGENTIC_ASTRONOMER_CACHE")
-    assert default_cache_dir() == Path("~/.cache/agentic-astronomer").expanduser()
+    monkeypatch.delenv("SKYHOUND_CACHE")
+    assert default_cache_dir() == Path("~/.cache/skyhound").expanduser()
 
 
 def test_key_is_stable_and_order_independent() -> None:

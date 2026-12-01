@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
+### Changed
+
+- **Renamed to skyhound** (was agentic-astronomer): package `skyhound`, commands `skyhound`
+  and `skyhound-mcp`, MCP server and plugin `skyhound`, environment variables
+  `SKYHOUND_*`, default output folder `./skyhound-data`, cache `~/.cache/skyhound`,
+  credentials `~/.config/skyhound/` and keyring service `skyhound:<archive>` (credentials
+  stored under the old name must be stored again with `skyhound login`). Repository:
+  https://github.com/Aureusa/skyhound.
+
 ### Added
 
 - PSFs (Phase 4b): `Archive.psf()` / MCP `get_psf` / CLI `psf`, and the `psf-batch` job
@@ -59,7 +68,7 @@ All notable changes to this project are documented here. The format follows
   - `core.resolve`: `resolve_name` tries SIMBAD then NED, caches results, and raises
     actionable errors that distinguish "not found" from "service down".
   - `core.cache`: on-disk cache keyed by SHA-256 of (archive, params), atomic writes,
-    root from `AGENTIC_ASTRONOMER_CACHE` (default `~/.cache/agentic-astronomer`).
+    root from `SKYHOUND_CACHE` (default `~/.cache/skyhound`).
   - `core.provenance`: `<file>.provenance.json` sidecars with archive, query, release,
     citation, UTC timestamp and software versions.
   - `core.errors` and `core.limits` (default caps, e.g. 500 rows).
@@ -68,11 +77,11 @@ All notable changes to this project are documented here. The format follows
   - `archives.registry`: `register`, `get_archive`, `list_archives` (filter by capability).
   - `core.auth`: one login interface for all archives. `Credentials` (username/e-mail +
     password, or API token; secrets hidden from repr), `CredentialStore` (lookup order:
-    env vars `AGENTIC_ASTRONOMER_<ARCHIVE>_USERNAME/PASSWORD/TOKEN`, system keyring,
-    `~/.config/agentic-astronomer/credentials.netrc` (mode 600), `~/.netrc` by host).
+    env vars `SKYHOUND_<ARCHIVE>_USERNAME/PASSWORD/TOKEN`, system keyring,
+    `~/.config/skyhound/credentials.netrc` (mode 600), `~/.netrc` by host).
     `Archive` gains `auth_method`, `auth_required`, `login()`, `logout()`,
     `ensure_login()` and `auth_status()`; each archive implements a small `_login()`.
-  - CLI: `agentic-astronomer login <archive>` (prompts, verifies, saves),
+  - CLI: `skyhound login <archive>` (prompts, verifies, saves),
     `logout <archive>`, `auth-status [archive]`.
   - `core.coverage`: sky footprints. Every archive must implement `coverage()`, returning
     `AllSky`, `DecRange`, `MOCCoverage` (IVOA MOC from a file, URL or the CDS MOCServer,
@@ -92,8 +101,8 @@ All notable changes to this project are documented here. The format follows
   - Data methods check coverage first (`OutsideCoverageError` with an explanation) and
     attach `notes` to results (partial coverage, mirror used).
   - Health checks read the IVOA VOSI availability document instead of trusting HTTP 200.
-  - `core.output`: deterministic output paths under `$AGENTIC_ASTRONOMER_OUTPUT`
-    (default `./agentic-astronomer-data`).
+  - `core.output`: deterministic output paths under `$SKYHOUND_OUTPUT`
+    (default `./skyhound-data`).
 - Archives (Phase 2, part 2):
   - `vizier`: cone search in any VizieR catalogue (`table="I/355/gaiadr3"`), CDS with the
     CfA mirror as fallback, coverage checked against each catalogue's MOC.
@@ -114,7 +123,7 @@ All notable changes to this project are documented here. The format follows
   - `core.batch`: resumable, parallel batch cutouts with a manifest, per-file provenance
     and `CITATION.txt`; positions outside the footprint are skipped without requests.
   - `core.jobs`: background jobs with a status file; `local` (subprocess) or `slurm`
-    (`sbatch`, arguments from `AGENTIC_ASTRONOMER_SLURM_ARGS`) launchers.
+    (`sbatch`, arguments from `SKYHOUND_SLURM_ARGS`) launchers.
   - `core.quicklook`: FITS to PNG (asinh / linear / log / sqrt), labelled mosaics paged at
     100 images; Pillow only. New dependency: `pillow`.
   - `core.citations` (citation text from provenance sidecars) and `core.preview` (first rows
@@ -146,8 +155,8 @@ All notable changes to this project are documented here. The format follows
   their actionable messages (`ToolError`), unexpected ones are reported as likely bugs.
   `quicklook` writes PNGs for the user and only returns the image to the agent on request.
 - Offline tests for all of the above; sockets are blocked unless `--remote` is given.
-- Repository skeleton (Phase 0): `agentic_astronomer` package layout, `pyproject.toml`
-  (hatchling), console scripts `agentic-astronomer` and `agentic-astronomer-mcp`,
+- Repository skeleton (Phase 0): `skyhound` package layout, `pyproject.toml`
+  (hatchling), console scripts `skyhound` and `skyhound-mcp`,
   an MCP server with no tools yet (mcp SDK 2.x `MCPServer`), offline test suite with
   a `--remote` opt-in for live archive tests, GitHub Actions CI (ruff, mypy, pytest
   on Python 3.11–3.13), Claude Code plugin manifests and `.mcp.json`.

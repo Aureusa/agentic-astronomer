@@ -8,9 +8,9 @@ from typing import Any
 
 import pytest
 
-from agentic_astronomer.core.errors import ArchiveUnavailableError, InvalidQueryError
-from agentic_astronomer.core.provenance import read_provenance
-from agentic_astronomer.data.zenodo import download_record_file, inspect_record, record_id
+from skyhound.core.errors import ArchiveUnavailableError, InvalidQueryError
+from skyhound.core.provenance import read_provenance
+from skyhound.data.zenodo import download_record_file, inspect_record, record_id
 
 CONTENT = b"object_id,right_ascension,declination\n1,61.2,-48.4\n"
 GOOD_MD5 = "md5:" + hashlib.md5(CONTENT).hexdigest()

@@ -13,11 +13,11 @@ import pytest
 from astropy import units as u
 from astropy.coordinates import SkyCoord
 
-from agentic_astronomer.archives import get_archive
-from agentic_astronomer.archives.euclid import EuclidDR1
-from agentic_astronomer.archives.gaia import GaiaDR3
-from agentic_astronomer.core.coverage import AllSky
-from agentic_astronomer.core.errors import OutsideCoverageError
+from skyhound.archives import get_archive
+from skyhound.archives.euclid import EuclidDR1
+from skyhound.archives.gaia import GaiaDR3
+from skyhound.core.coverage import AllSky
+from skyhound.core.errors import OutsideCoverageError
 
 EDFS = SkyCoord(61.24 * u.deg, -48.42 * u.deg)
 M31 = SkyCoord(10.6847 * u.deg, 41.269 * u.deg)
@@ -25,7 +25,7 @@ M31 = SkyCoord(10.6847 * u.deg, 41.269 * u.deg)
 
 @pytest.fixture(autouse=True)
 def output_in_tmp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("AGENTIC_ASTRONOMER_OUTPUT", str(tmp_path / "out"))
+    monkeypatch.setenv("SKYHOUND_OUTPUT", str(tmp_path / "out"))
 
 
 class GaiaAIPOnly(GaiaDR3):
@@ -82,7 +82,7 @@ def test_live_euclid_q1() -> None:
 
 @pytest.mark.vcr
 def test_vizier_cone_recorded() -> None:
-    from agentic_astronomer.archives.vizier import VizieR
+    from skyhound.archives.vizier import VizieR
 
     archive = VizieR()
     archive._coverages["I/355/gaiadr3"] = AllSky()
@@ -93,7 +93,7 @@ def test_vizier_cone_recorded() -> None:
 
 @pytest.mark.vcr
 def test_hips2fits_cutout_recorded() -> None:
-    from agentic_astronomer.archives.hips2fits import Hips2Fits
+    from skyhound.archives.hips2fits import Hips2Fits
 
     result = Hips2Fits().cutout(M31, 20, band="DSS2-red")
     assert result.shape == (25, 25)

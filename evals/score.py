@@ -144,7 +144,7 @@ def _fits_info(path: Path) -> dict[str, Any]:
         info["sum"] = round(float(finite.sum()), 4)
         peak = np.unravel_index(int(np.nanargmax(data)), data.shape)
         info["peak_centred"] = peak == ((data.shape[0] - 1) // 2, (data.shape[1] - 1) // 2)
-        from agentic_astronomer.core.psf import measure_fwhm
+        from skyhound.core.psf import measure_fwhm
 
         scale = info.get("pixscale") or info.get("scale_arcsec")
         if scale:

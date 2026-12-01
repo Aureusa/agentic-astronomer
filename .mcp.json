@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "agentic-astronomer": {
+    "skyhound": {
       "command": "uvx",
-      "args": ["--from", "agentic-astronomer", "agentic-astronomer-mcp"]
+      "args": ["--from", "skyhound", "skyhound-mcp"]
     }
   }
 }

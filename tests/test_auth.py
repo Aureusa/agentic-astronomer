@@ -7,16 +7,16 @@ from typing import Any
 
 import pytest
 
-from agentic_astronomer.archives import Archive, ArchiveStatus, registry
-from agentic_astronomer.core import auth
-from agentic_astronomer.core.auth import (
+from skyhound.archives import Archive, ArchiveStatus, registry
+from skyhound.core import auth
+from skyhound.core.auth import (
     AuthMethod,
     Credentials,
     CredentialStore,
     env_var_names,
 )
-from agentic_astronomer.core.coverage import AllSky, Coverage
-from agentic_astronomer.core.errors import (
+from skyhound.core.coverage import AllSky, Coverage
+from skyhound.core.errors import (
     AuthenticationFailedError,
     AuthenticationRequiredError,
     CredentialStoreError,
@@ -69,9 +69,9 @@ def test_satisfies() -> None:
 
 def test_env_var_names() -> None:
     assert env_var_names("euclid-esa") == {
-        "username": "AGENTIC_ASTRONOMER_EUCLID_ESA_USERNAME",
-        "password": "AGENTIC_ASTRONOMER_EUCLID_ESA_PASSWORD",
-        "token": "AGENTIC_ASTRONOMER_EUCLID_ESA_TOKEN",
+        "username": "SKYHOUND_EUCLID_ESA_USERNAME",
+        "password": "SKYHOUND_EUCLID_ESA_PASSWORD",
+        "token": "SKYHOUND_EUCLID_ESA_TOKEN",
     }
 
 
@@ -83,8 +83,8 @@ def test_nothing_stored(tmp_path: Path) -> None:
 
 
 def test_env_lookup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("AGENTIC_ASTRONOMER_EUCLID_ESA_USERNAME", "bob@example.org")
-    monkeypatch.setenv("AGENTIC_ASTRONOMER_EUCLID_ESA_PASSWORD", "pw")
+    monkeypatch.setenv("SKYHOUND_EUCLID_ESA_USERNAME", "bob@example.org")
+    monkeypatch.setenv("SKYHOUND_EUCLID_ESA_PASSWORD", "pw")
     creds = file_store(tmp_path).get("euclid-esa")
     assert creds is not None
     assert (creds.username, creds.password, creds.source) == ("bob@example.org", "pw", "env")
@@ -118,8 +118,8 @@ def test_file_keeps_other_archives_and_tokens(tmp_path: Path) -> None:
 def test_env_takes_precedence_over_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     store = file_store(tmp_path)
     store.save("gaia", Credentials("from-file", "pw"))
-    monkeypatch.setenv("AGENTIC_ASTRONOMER_GAIA_USERNAME", "from-env")
-    monkeypatch.setenv("AGENTIC_ASTRONOMER_GAIA_PASSWORD", "pw")
+    monkeypatch.setenv("SKYHOUND_GAIA_USERNAME", "from-env")
+    monkeypatch.setenv("SKYHOUND_GAIA_PASSWORD", "pw")
     creds = store.get("gaia")
     assert creds is not None
     assert creds.username == "from-env"
@@ -262,7 +262,7 @@ def test_failed_login_is_actionable_and_hides_password(tmp_path: Path) -> None:
     assert "HTTP 401: Unauthorized" in message
     assert "lots of server detail" not in message
     assert "wrong-secret" not in message
-    assert "agentic-astronomer login pw-archive" in message
+    assert "skyhound login pw-archive" in message
     assert not archive.logged_in
 
 
@@ -270,8 +270,8 @@ def test_login_without_credentials_gives_hint(tmp_path: Path) -> None:
     with pytest.raises(AuthenticationRequiredError) as exc:
         PasswordArchive().login(store=file_store(tmp_path))
     message = str(exc.value)
-    assert "agentic-astronomer login pw-archive" in message
-    assert "AGENTIC_ASTRONOMER_PW_ARCHIVE_PASSWORD" in message
+    assert "skyhound login pw-archive" in message
+    assert "SKYHOUND_PW_ARCHIVE_PASSWORD" in message
     assert "https://example.org/register" in message
 
 
@@ -306,7 +306,7 @@ def test_auth_status_never_shows_secrets(tmp_path: Path) -> None:
     archive = PasswordArchive()
     missing = archive.auth_status(store=store)
     assert missing["credentials_found"] is False
-    assert "agentic-astronomer login" in missing["message"]
+    assert "skyhound login" in missing["message"]
     store.save("pw-archive", Credentials("bob", "right"))
     found = archive.auth_status(store=store)
     assert found["credentials_found"] is True

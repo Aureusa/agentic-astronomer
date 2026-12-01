@@ -6,7 +6,7 @@ import pytest
 from astropy import units as u
 from astropy.coordinates import SkyCoord
 
-from agentic_astronomer.archives import (
+from skyhound.archives import (
     Archive,
     ArchiveStatus,
     Capability,
@@ -16,14 +16,14 @@ from agentic_astronomer.archives import (
     register,
     registry,
 )
-from agentic_astronomer.core.coverage import (
+from skyhound.core.coverage import (
     AllSky,
     Coverage,
     CoverageStatus,
     DecRange,
     PointedCoverage,
 )
-from agentic_astronomer.core.errors import CapabilityNotSupportedError, UnknownArchiveError
+from skyhound.core.errors import CapabilityNotSupportedError, UnknownArchiveError
 
 
 class DummyArchive(Archive):

@@ -11,25 +11,25 @@ from astropy.coordinates import SkyCoord
 from astropy.table import Table
 from pyvo.dal.exceptions import DALFormatError, DALQueryError, DALServiceError
 
-from agentic_astronomer.archives import get_archive, list_archives
-from agentic_astronomer.archives.euclid import (
+from fakes import FakeEuclidClient, FakeTapService, factory, sources_table
+from skyhound.archives import get_archive, list_archives
+from skyhound.archives.euclid import (
     DR1,
     EuclidDR1,
     EuclidQ1,
     normalise_band,
 )
-from agentic_astronomer.archives.gaia import GaiaDR3
-from agentic_astronomer.archives.tap import TapArchive, TapEndpoint
-from agentic_astronomer.core.auth import Credentials
-from agentic_astronomer.core.coverage import AllSky, Coverage, DecRange
-from agentic_astronomer.core.errors import (
+from skyhound.archives.gaia import GaiaDR3
+from skyhound.archives.tap import TapArchive, TapEndpoint
+from skyhound.core.auth import Credentials
+from skyhound.core.coverage import AllSky, Coverage, DecRange
+from skyhound.core.errors import (
     ArchiveUnavailableError,
     AuthenticationFailedError,
     InvalidQueryError,
     OutsideCoverageError,
 )
-from agentic_astronomer.core.provenance import read_provenance
-from fakes import FakeEuclidClient, FakeTapService, factory, sources_table
+from skyhound.core.provenance import read_provenance
 
 EDFS = SkyCoord(61.24 * u.deg, -48.42 * u.deg)
 PRIMARY, MIRROR = "https://primary/tap", "https://mirror/tap"
@@ -37,10 +37,10 @@ PRIMARY, MIRROR = "https://primary/tap", "https://mirror/tap"
 
 @pytest.fixture(autouse=True)
 def output_in_tmp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    from agentic_astronomer.archives import euclid as euclid_module
+    from skyhound.archives import euclid as euclid_module
 
     monkeypatch.setattr(euclid_module, "CUTOUT_RETRY_WAIT_S", 0)
-    monkeypatch.setenv("AGENTIC_ASTRONOMER_OUTPUT", str(tmp_path / "out"))
+    monkeypatch.setenv("SKYHOUND_OUTPUT", str(tmp_path / "out"))
     return tmp_path / "out"
 
 
@@ -295,7 +295,7 @@ def test_euclid_cutout_picks_fits_among_extracted_files() -> None:
 
 
 def test_euclid_cutout_retries_transient_failure(monkeypatch: pytest.MonkeyPatch) -> None:
-    from agentic_astronomer.archives import euclid as euclid_module
+    from skyhound.archives import euclid as euclid_module
 
     monkeypatch.setattr(euclid_module, "CUTOUT_RETRY_WAIT_S", 0)
     archive = euclid(cutout="flaky")

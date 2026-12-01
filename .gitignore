@@ -12,10 +12,12 @@ venv/
 htmlcov/
 .DS_Store
 # local data written by the toolbox
-agentic-astronomer-data/
+skyhound-data/
 .scratch/
 *.fits
 *.fits.gz
 *.provenance.json
 .claude/settings.local.json
 CLAUDE.local.md
+# output folders from before the rename to skyhound
+agentic-astronomer-data/

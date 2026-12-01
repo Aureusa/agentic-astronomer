@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from agentic_astronomer.core.provenance import (
+from skyhound.core.provenance import (
     Provenance,
     read_provenance,
     sidecar_path,
@@ -18,7 +18,7 @@ def test_sidecar_path() -> None:
 
 def test_software_versions_has_required_packages() -> None:
     versions = software_versions()
-    for name in ("python", "agentic-astronomer", "astroquery", "astropy"):
+    for name in ("python", "skyhound", "astroquery", "astropy"):
         assert name in versions
 
 

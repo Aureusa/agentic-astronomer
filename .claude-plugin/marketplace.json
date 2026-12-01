@@ -1,11 +1,11 @@
 {
-  "name": "agentic-astronomer",
+  "name": "skyhound",
   "owner": {
-    "name": "agentic-astronomer contributors"
+    "name": "skyhound contributors"
   },
   "plugins": [
     {
-      "name": "agentic-astronomer",
+      "name": "skyhound",
       "source": "./",
       "description": "MCP tools and skills for retrieving data from telescope archives."
     }

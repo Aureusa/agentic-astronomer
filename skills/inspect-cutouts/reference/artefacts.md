@@ -1,7 +1,7 @@
 # Image artefacts that are in the data, not in our tools
 
 When a cutout looks wrong, check this list before assuming a bug. Every cutout is one
-request and one file; nothing is stitched together by agentic-astronomer.
+request and one file; nothing is stitched together by skyhound.
 
 ## Euclid observation stacks (no MER mosaic)
 

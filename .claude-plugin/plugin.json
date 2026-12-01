@@ -1,12 +1,12 @@
 {
-  "name": "agentic-astronomer",
+  "name": "skyhound",
   "version": "0.0.1",
   "description": "Retrieve astronomical data (Euclid, Gaia, MAST, HiPS cutouts, SIMBAD) from telescope archives via MCP tools and skills.",
   "author": {
-    "name": "agentic-astronomer contributors"
+    "name": "skyhound contributors"
   },
-  "homepage": "https://github.com/Aureusa/agentic-astronomer",
-  "repository": "https://github.com/Aureusa/agentic-astronomer",
+  "homepage": "https://github.com/Aureusa/skyhound",
+  "repository": "https://github.com/Aureusa/skyhound",
   "license": "BSD-3-Clause",
   "keywords": ["astronomy", "archives", "euclid", "gaia", "mast", "astroquery"]
 }

@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 from astropy.table import Table
 
-from agentic_astronomer.core.sources import read_sources
+from skyhound.core.sources import read_sources
 
 NAMES = ("train", "validation", "test")
 

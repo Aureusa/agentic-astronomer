@@ -9,7 +9,7 @@ from astropy.io import fits
 from astropy.table import Table
 from astropy.wcs import WCS
 
-from agentic_astronomer.core.results import ImageResult, TableResult, image_stats
+from skyhound.core.results import ImageResult, TableResult, image_stats
 
 
 def _table(n: int) -> Table:

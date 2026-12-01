@@ -1,14 +1,14 @@
-# agentic-astronomer — TODO
+# skyhound — TODO
 
 An open-source toolbox that lets Claude (and other MCP-capable agents) retrieve
 astronomical data from telescope archives. It is shipped as **one repo, four layers**:
 
-1. **Python library** (`agentic_astronomer`): all real logic. Usable without any AI.
-2. **MCP server** (`agentic-astronomer-mcp`): a thin wrapper exposing the library as tools.
+1. **Python library** (`skyhound`): all real logic. Usable without any AI.
+2. **MCP server** (`skyhound-mcp`): a thin wrapper exposing the library as tools.
 3. **Skills** (`skills/*/SKILL.md`): written workflows that tell the agent *how* to use the tools well.
 4. **Claude Code plugin** (`.claude-plugin/`): bundles the MCP server and skills so users install everything in one step.
 
-> Name `agentic-astronomer` is a placeholder. Check that the name is free on PyPI and GitHub
+> Name `skyhound` is a placeholder. Check that the name is free on PyPI and GitHub
 > before Phase 0 ends, and rename everywhere if needed.
 
 ---
@@ -21,7 +21,7 @@ astronomical data from telescope archives. It is shipped as **one repo, four lay
   a path plus a short summary (shape, WCS center, pixel scale, band, row count, a few stats).
 - **Every result is reproducible.** Write a provenance sidecar (`<file>.provenance.json`)
   with: archive, service URL, archive environment/release, exact query or parameters,
-  UTC timestamp, `agentic_astronomer` / `astroquery` / `astropy` versions, and the citation /
+  UTC timestamp, `skyhound` / `astroquery` / `astropy` versions, and the citation /
   acknowledgement text required by that archive.
 - **Cap everything.** Default row limit (e.g. 500), default max cutout size, and say
   explicitly in the response when output was truncated.
@@ -40,19 +40,19 @@ astronomical data from telescope archives. It is shipped as **one repo, four lay
 
 - [x] Create layout:
   ```
-  agentic-astronomer/
+  skyhound/
   ├── .claude-plugin/
   │   ├── plugin.json            # plugin manifest (name, version, description, author)
   │   └── marketplace.json       # lets users add this repo as a plugin marketplace
   ├── .mcp.json                  # MCP server config used by the plugin
   ├── skills/
   │   └── <skill-name>/SKILL.md
-  ├── src/agentic_astronomer/
+  ├── src/skyhound/
   │   ├── __init__.py
   │   ├── core/                  # coords, name resolution, cache, provenance, result types
   │   ├── archives/              # one module per archive + base.py interface
   │   ├── mcp/server.py          # MCP server (thin)
-  │   └── cli.py                 # `agentic-astronomer` CLI (same functions, for humans/scripts)
+  │   └── cli.py                 # `skyhound` CLI (same functions, for humans/scripts)
   ├── tests/
   ├── docs/
   ├── examples/
@@ -65,11 +65,11 @@ astronomical data from telescope archives. It is shipped as **one repo, four lay
   ```
 - [x] `pyproject.toml` with hatchling or setuptools, Python ≥ 3.11, deps: `astropy`,
       `astroquery`, `mcp`, `numpy`, `pyvo`. Dev extras: `pytest`, `pytest-recording`, `ruff`, `mypy`.
-- [x] Console scripts: `agentic-astronomer` (CLI) and `agentic-astronomer-mcp` (MCP server, stdio).
+- [x] Console scripts: `skyhound` (CLI) and `skyhound-mcp` (MCP server, stdio).
 - [x] GitHub Actions: ruff, mypy, pytest (offline) on 3.11–3.13.
 - [x] `CLAUDE.md` for contributors' agents: the ground rules above, how to run tests,
       "add an archive" checklist (Phase 3).
-- [x] Acceptance: `pip install -e .[dev] && pytest` passes; `agentic-astronomer-mcp` starts and
+- [x] Acceptance: `pip install -e .[dev] && pytest` passes; `skyhound-mcp` starts and
       lists zero tools without crashing.
 
 ## Phase 1 — Core library
@@ -80,7 +80,7 @@ astronomical data from telescope archives. It is shipped as **one repo, four lay
 - [x] `core/coords.py`: parse "RA Dec" in deg or sexagesimal, galactic, or object name → `SkyCoord`.
 - [x] `core/resolve.py`: name resolution via SIMBAD with NED fallback.
 - [x] `core/cache.py`: on-disk cache keyed by hash(archive, params); configurable dir
-      (`AGENTIC_ASTRONOMER_CACHE`, default `~/.cache/agentic-astronomer`).
+      (`SKYHOUND_CACHE`, default `~/.cache/skyhound`).
 - [x] `core/provenance.py`: write/read sidecar JSON as described in ground rules.
 - [x] `archives/base.py`: abstract `Archive` interface:
       `name`, `capabilities` (cone_search / cutout / adql / spectra / products),
@@ -89,7 +89,7 @@ astronomical data from telescope archives. It is shipped as **one repo, four lay
 - [x] `core/auth.py` + `Archive.login()/ensure_login()/auth_status()`: one login interface for
       all archives (username/e-mail + password, or API token). Each archive wraps its own
       mechanism in a small `_login()`; credentials come from env vars, keyring, a 0600
-      credentials file or `~/.netrc`. CLI: `agentic-astronomer login|logout|auth-status`.
+      credentials file or `~/.netrc`. CLI: `skyhound login|logout|auth-status`.
 - [x] `core/coverage.py`: every archive declares its sky footprint (`AllSky`, `DecRange`,
       `MOCCoverage` from the CDS MOCServer, `PointedCoverage`); `check_coverage` says whether
       a position/cone is inside, partial, outside or unknown; `check_coverage_all` ranks archives.
@@ -151,7 +151,7 @@ thousands of tool calls. Keep the tool surface small and generic (parameterized 
       a hard cap on the number of objects.
 - [x] `core/jobs.py`: run long work in the background and track it through a status file.
       Launchers: `local` (subprocess) and `slurm` (`sbatch`, arguments from
-      `AGENTIC_ASTRONOMER_SLURM_ARGS`), chosen with `AGENTIC_ASTRONOMER_LAUNCHER`, so it also
+      `SKYHOUND_SLURM_ARGS`), chosen with `SKYHOUND_LAUNCHER`, so it also
       works on HPC clusters where login nodes must not run long jobs.
 - [x] `core/quicklook.py`: FITS → PNG with asinh / linear / log / zscale-like stretches, and a
       labelled mosaic of many cutouts (grid, sorted or random sample). Pillow only, no matplotlib.
@@ -163,14 +163,14 @@ thousands of tool calls. Keep the tool surface small and generic (parameterized 
 ### 3b. MCP server
 
 - [x] Server `instructions`: results are files not data; check coverage when unsure; never ask
-      for passwords (send people to `agentic-astronomer login`); cite using the provenance files;
+      for passwords (send people to `skyhound login`); cite using the provenance files;
       for more than ~20 objects, use the batch job, not repeated `get_cutout` calls.
 - [x] `resolve_object(name)` → coords + basic SIMBAD info
 - [x] `list_archives()` → names, capabilities, bands, coverage, login
 - [x] `archive_status(archive)`
 - [x] `auth_status(archive?)` → which archives need a login and whether credentials are stored
       (never the secrets); on `AuthenticationRequiredError` the tool tells the user to run
-      `agentic-astronomer login <archive>` in a terminal. No tool ever takes a password.
+      `skyhound login <archive>` in a terminal. No tool ever takes a password.
 - [x] `check_coverage(target, radius_arcsec=0, archive?)` → coverage per archive (all archives if
       none given); data tools already refuse positions outside the footprint.
 - [x] `cone_search(archive, target, radius_arcsec, columns?, table?, max_rows=500)` → `TableResult` summary
@@ -290,7 +290,7 @@ executed with outputs saved, under `notebooks/`.
       catalogue selections, blank cutouts (registry, `--blank` QC), study QC.
 - [x] `psfs.ipynb`: PSFs per survey and band, profiles / FWHM, variation across a field,
       matched PSFs at one position, agent PSF runs.
-- [ ] `evals.ipynb`: the v0.1 comparison (plain vs agentic-astronomer).
+- [ ] `evals.ipynb`: the v0.1 comparison (plain vs skyhound).
 
 ## Phase 4d — Graded evals (2026-12-01)
 
@@ -308,12 +308,12 @@ executed with outputs saved, under `notebooks/`.
 
 - [ ] `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` (verify the
       current schema in the Claude Code plugin docs).
-- [ ] `.mcp.json` launching the server via `uvx agentic-astronomer-mcp` so users need no manual install.
+- [ ] `.mcp.json` launching the server via `uvx skyhound-mcp` so users need no manual install.
 - [ ] Publish to PyPI via GitHub Actions trusted publishing on tag.
 - [ ] README install section covering all three routes:
-      1. Plugin: `/plugin marketplace add <owner>/agentic-astronomer` then `/plugin install agentic-astronomer@<marketplace>`
-      2. MCP only: `claude mcp add agentic-astronomer -- uvx agentic-astronomer-mcp`
-      3. Library only: `pip install agentic-astronomer`
+      1. Plugin: `/plugin marketplace add <owner>/skyhound` then `/plugin install skyhound@<marketplace>`
+      2. MCP only: `claude mcp add skyhound -- uvx skyhound-mcp`
+      3. Library only: `pip install skyhound`
 - [ ] Also document setup for other MCP clients (Claude Desktop, Cursor) since MCP is client-agnostic.
 - [ ] Test the full install from a clean machine/container.
 
@@ -335,5 +335,5 @@ executed with outputs saved, under `notebooks/`.
 
 - Euclid, Gaia, MAST, hips2fits and SIMBAD work through library, CLI and MCP.
 - Offline test suite green in CI; remote smoke tests pass manually.
-- Installable as a Claude Code plugin from the GitHub repo and as `uvx agentic-astronomer-mcp`.
+- Installable as a Claude Code plugin from the GitHub repo and as `uvx skyhound-mcp`.
 - Every downloaded file has a provenance sidecar with citation text.

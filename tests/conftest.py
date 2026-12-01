@@ -43,7 +43,7 @@ def isolated_cache(
 ) -> Path:
     """Keep every test away from the user's real cache directory."""
     path = tmp_path_factory.mktemp("cache")
-    monkeypatch.setenv("AGENTIC_ASTRONOMER_CACHE", str(path))
+    monkeypatch.setenv("SKYHOUND_CACHE", str(path))
     return path
 
 
@@ -54,12 +54,10 @@ def isolated_credentials(
     """Never touch the real keyring, ~/.netrc or credentials file; clear credential env vars."""
     home = tmp_path_factory.mktemp("home")
     monkeypatch.setenv("HOME", str(home))
-    monkeypatch.setenv("AGENTIC_ASTRONOMER_CREDENTIALS", str(home / "credentials.netrc"))
-    monkeypatch.setattr("agentic_astronomer.core.auth._usable_keyring", lambda: None)
+    monkeypatch.setenv("SKYHOUND_CREDENTIALS", str(home / "credentials.netrc"))
+    monkeypatch.setattr("skyhound.core.auth._usable_keyring", lambda: None)
     for name in list(os.environ):
-        if name.startswith("AGENTIC_ASTRONOMER_") and name.endswith(
-            ("_USERNAME", "_PASSWORD", "_TOKEN")
-        ):
+        if name.startswith("SKYHOUND_") and name.endswith(("_USERNAME", "_PASSWORD", "_TOKEN")):
             monkeypatch.delenv(name)
     return home
 

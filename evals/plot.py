@@ -22,7 +22,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 COLOURS = {"mcp+skills": "#257de0", "plain": "#f47230"}
-LABELS = {"mcp+skills": "Claude Code + agentic-astronomer", "plain": "Claude Code (plain)"}
+LABELS = {"mcp+skills": "Claude Code + skyhound", "plain": "Claude Code (plain)"}
 INK, SECONDARY, GRID, AXIS = "#191919", "#666666", "#e7e7e7", "#c2c2c2"
 CASE_NAMES = {
     "A1": "100 brightest DR1 sources",
@@ -103,7 +103,7 @@ def main() -> int:
         ax.set_title(title, loc="left", color=INK, fontsize=11)
         style(ax)
     fig.suptitle(
-        f"agentic-astronomer v0.1 eval: {n_cases} tasks, {model}, one run each",
+        f"skyhound v0.1 eval: {n_cases} tasks, {model}, one run each",
         x=0.01,
         ha="left",
         color=INK,

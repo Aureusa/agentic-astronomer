@@ -18,9 +18,9 @@ def main() -> int:
     fixtures = run / "fixtures"
     fixtures.mkdir(parents=True, exist_ok=True)
 
-    from agentic_astronomer.archives import get_archive
-    from agentic_astronomer.core.batch import BatchSpec, run_batch_cutouts
-    from agentic_astronomer.core.coords import parse_target
+    from skyhound.archives import get_archive
+    from skyhound.core.batch import BatchSpec, run_batch_cutouts
+    from skyhound.core.coords import parse_target
 
     gt: dict = {
         "targets": json.loads(
@@ -70,9 +70,9 @@ def add_new_cases(gt: dict, fixtures: Path) -> None:
     from astropy.coordinates import SkyCoord
     from astropy.table import Table
 
-    from agentic_astronomer.archives import get_archive
-    from agentic_astronomer.core.resolve import KNOWN_FIELDS, resolve_name
-    from agentic_astronomer.data.zenodo import download_record_file
+    from skyhound.archives import get_archive
+    from skyhound.core.resolve import KNOWN_FIELDS, resolve_name
+    from skyhound.data.zenodo import download_record_file
 
     gt["c5_targets"] = {}
     for name in ("M51", "NGC 1300", "Abell 1689"):

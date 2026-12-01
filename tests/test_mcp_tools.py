@@ -11,12 +11,12 @@ import pytest
 from astropy.coordinates import SkyCoord
 from astropy.table import Table
 
-from agentic_astronomer.archives import register, registry
-from agentic_astronomer.core import jobs
-from agentic_astronomer.core.resolve import ResolvedObject
-from agentic_astronomer.mcp import server as server_module
-from agentic_astronomer.mcp.server import create_server
 from fakes import write_cutout_fits
+from skyhound.archives import register, registry
+from skyhound.core import jobs
+from skyhound.core.resolve import ResolvedObject
+from skyhound.mcp import server as server_module
+from skyhound.mcp.server import create_server
 from test_sources_batch import CutoutArchive
 
 EXPECTED_TOOLS = {
@@ -46,7 +46,7 @@ EXPECTED_TOOLS = {
 
 @pytest.fixture(autouse=True)
 def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    monkeypatch.setenv("AGENTIC_ASTRONOMER_OUTPUT", str(tmp_path / "out"))
+    monkeypatch.setenv("SKYHOUND_OUTPUT", str(tmp_path / "out"))
     classes, instances = dict(registry._classes), dict(registry._instances)
     register(CutoutArchive)
     yield
@@ -92,7 +92,7 @@ async def test_list_archives_and_status() -> None:
 
 @pytest.mark.anyio
 async def test_resolve_and_coverage(monkeypatch: pytest.MonkeyPatch) -> None:
-    import agentic_astronomer.core.resolve as resolve
+    import skyhound.core.resolve as resolve
 
     monkeypatch.setattr(
         resolve, "resolve_name", lambda name: ResolvedObject(name, "M  31", 10.68, 41.27, "SIMBAD")
@@ -177,5 +177,5 @@ async def test_batch_job_tools(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) 
 
 def test_server_has_instructions() -> None:
     assert "start_batch_cutouts" in server_module.INSTRUCTIONS
-    assert "agentic-astronomer login" in server_module.INSTRUCTIONS
+    assert "skyhound login" in server_module.INSTRUCTIONS
     assert isinstance(SkyCoord, type)

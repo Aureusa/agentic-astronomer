@@ -1,4 +1,4 @@
-"""Compare eval runs (e.g. plain Claude Code vs agentic-astronomer) for the v0.1 chart.
+"""Compare eval runs (e.g. plain Claude Code vs skyhound) for the v0.1 chart.
 
     python evals/compare.py <run_dir> [<run_dir> ...] [--out <dir>]
 

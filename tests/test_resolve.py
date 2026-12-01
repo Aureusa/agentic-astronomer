@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from agentic_astronomer.core.cache import Cache
-from agentic_astronomer.core.errors import NameResolutionError
-from agentic_astronomer.core.resolve import ResolvedObject, resolve_name
+from skyhound.core.cache import Cache
+from skyhound.core.errors import NameResolutionError
+from skyhound.core.resolve import ResolvedObject, resolve_name
 
 
 class Recorder:

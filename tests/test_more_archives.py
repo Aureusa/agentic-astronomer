@@ -15,33 +15,33 @@ from astropy.io import fits
 from astropy.table import Table
 from astroquery.utils.commons import TableList
 
-from agentic_astronomer.archives import get_archive, hips2fits, vizier
-from agentic_astronomer.archives.hips2fits import Hips2Fits, resolve_survey
-from agentic_astronomer.archives.mast import Mast, _hap_filter, _parse_band
-from agentic_astronomer.archives.simbad import Simbad
-from agentic_astronomer.archives.vizier import VizieR
-from agentic_astronomer.core.auth import Credentials
-from agentic_astronomer.core.coverage import AllSky, DecRange
-from agentic_astronomer.core.errors import (
+from fakes import FakeTapService, factory, sources_table, write_cutout_fits
+from skyhound.archives import get_archive, hips2fits, vizier
+from skyhound.archives.hips2fits import Hips2Fits, resolve_survey
+from skyhound.archives.mast import Mast, _hap_filter, _parse_band
+from skyhound.archives.simbad import Simbad
+from skyhound.archives.vizier import VizieR
+from skyhound.core.auth import Credentials
+from skyhound.core.coverage import AllSky, DecRange
+from skyhound.core.errors import (
     ArchiveUnavailableError,
     AuthenticationFailedError,
     InvalidQueryError,
     OutsideCoverageError,
 )
-from agentic_astronomer.core.provenance import read_provenance
-from fakes import FakeTapService, factory, sources_table, write_cutout_fits
+from skyhound.core.provenance import read_provenance
 
 M31 = SkyCoord(10.6847 * u.deg, 41.269 * u.deg)
 
 
 @pytest.fixture(autouse=True)
 def output_in_tmp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setenv("AGENTIC_ASTRONOMER_OUTPUT", str(tmp_path / "out"))
+    monkeypatch.setenv("SKYHOUND_OUTPUT", str(tmp_path / "out"))
     return tmp_path / "out"
 
 
 def test_all_archives_registered() -> None:
-    from agentic_astronomer.archives import archive_names
+    from skyhound.archives import archive_names
 
     assert set(archive_names()) >= {
         "euclid-dr1",

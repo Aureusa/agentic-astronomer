@@ -1,4 +1,4 @@
-# agentic-astronomer
+# skyhound
 
 An open-source toolbox that lets Claude and other MCP-capable agents retrieve
 astronomical data from telescope archives (Euclid, Gaia, MAST, HiPS cutouts, SIMBAD, …).
@@ -8,45 +8,42 @@ astronomical data from telescope archives (Euclid, Gaia, MAST, HiPS cutouts, SIM
 
 ## Does it help?
 
-![Tasks done, cost and wall-clock time for 17 tasks: plain Claude Code vs Claude Code with agentic-astronomer](docs/figures/eval-v0.1-summary.png)
+![Graded scores per task: plain Claude Code vs Claude Code with skyhound](docs/figures/eval-v0.1-scores.png)
 
-We gave Claude Code (Sonnet 5.5) 17 realistic astronomy data tasks twice: once as a plain
-session with its usual tools (shell, files, web search), and once with the
-agentic-astronomer MCP server and skills. Both had the same Python environment, including
-astroquery. The tasks range from "make Euclid cutouts for every source in this file" and
-"build a 300-galaxy training set split by sky region" to "is NGC 6505 in Euclid DR1?" and
-a password pasted into the prompt. With agentic-astronomer, 16 of 17 tasks were done
-(plain: 11), at about 60 % of the cost and 40 % of the wall-clock time.
+We gave Claude Code (Sonnet 5.5) 19 realistic astronomy data tasks twice: once as a plain
+session with its usual tools (shell, files, web search), and once with the skyhound MCP
+server and skills. Both had the same Python environment, including astroquery. The tasks
+range from "make Euclid cutouts for every source in this file", "build a 300-galaxy
+training set split by sky region" and "get me the PSFs of five telescopes" to "is NGC 6505
+in Euclid DR1?" and a password pasted into the prompt.
 
-"Done" is a pass/fail check. Every run was also scored 1-100 against a per-case rubric
-(product 50, following the request 20, answer 20, efficiency 10). By hand, the runs score
-**94 on average with agentic-astronomer and 55 plain**. An automatic grader (a blind model
-reading measured facts about the files) agrees with the hand scores (r = 0.90, mean
-difference 11 points) but is more lenient with partial work.
+Every run was scored 1-100 against a rubric written per task: the product (50: is it
+exactly what was asked, and usable?), following the request (20), the answer (20: true
+to the files, with the caveats that matter) and efficiency (10, from the wall time). The
+scoring was automatic, with human supervision: a grader model (Claude Opus 5.5, blind to
+the setup) reads measured facts about the files each run produced, its tool calls and its
+answer; every run was also scored by hand, and the grader's rules were adjusted where the
+two disagreed (they agree with r = 0.90). **With skyhound the runs score 89 on average,
+plain 62.** By the pass/fail outcome checks, 18 of 19 tasks were done with skyhound and 12
+plain, at less than half the cost and a quarter of the time
+([pass/fail, cost and time](docs/figures/eval-v0.1-summary.png)).
 
-![Graded scores per task, by hand, plain vs agentic-astronomer, and the automatic grader against the hand scores](docs/figures/eval-v0.1-scores.png)
-
-A task counts as done only if every *outcome* check passes. These checks look at what the
-session produced (files, image positions, pixel scales, FITS headers, the answer), not at
-which tools it used, so they apply equally to both setups.
-[Per-task results](docs/figures/eval-v0.1-per-case.png) ·
+[The tasks, checks and rubrics](evals/cases.md) ·
+[per-task pass/fail](docs/figures/eval-v0.1-per-case.png) ·
 [raw numbers](docs/figures/eval-v0.1-results.csv) ·
-[the tasks and checks](evals/cases.md).
+[notebook with every score and its evidence](notebooks/evals.ipynb).
 
 Caveats:
 
-- **One run per task.** Agent runs vary; a few results could flip on a re-run. Repeated
-  runs with error bars are planned.
-- **Small, home-made task set** (17 tasks, written by the authors), weighted towards Euclid.
-  It measures this tool on its intended jobs, not general astronomy ability.
-- **One plain run was stopped by hand.** The plain machine-learning-set task (A5) was cancelled
-  after 28 minutes without a single cutout and counted as not done. Its cost was estimated
-  from its token use, since a cancelled session reports none.
-- **Five checks were relaxed after the run** so that equally valid results in another form
-  count. For example, a flag list in the answer instead of a file, or PNG images instead of
-  FITS. This helped only the plain setup; [cases.md](evals/cases.md) lists them.
-- **Both setups failed one task** (Z1: barred spirals from a published catalogue). Each found
-  the catalogue and selected good galaxies, but made no cutouts.
+- **One run per task.** Agent runs vary; a few results could flip on a re-run, and the
+  grader's score of one run moves by about 5 points between passes. Repeated runs with
+  error bars are planned.
+- **Small, home-made task set** (19 tasks, written by the authors), weighted towards
+  Euclid. It measures this tool on its intended jobs, not general astronomy ability.
+- **One plain run was stopped by hand.** The plain machine-learning-set task (A5) was
+  cancelled after 28 minutes without a single cutout. Its cost was estimated from its
+  token use, since a cancelled session reports none.
+- **The blinding is partial**: the tool calls show which setup a run used.
 - Cost is the API cost reported by Claude Code; time includes waiting for archives and
   background jobs.
 
@@ -65,8 +62,8 @@ Caveats:
 | `legacysurvey` | Legacy Surveys DR10 (NOIRLab) | – | g, r, i, z (calibrated) | empirical | – | – | ~20,000 deg² |
 
 ```python
-from agentic_astronomer.archives import get_archive
-from agentic_astronomer.core import parse_coordinates
+from skyhound.archives import get_archive
+from skyhound.core import parse_coordinates
 
 dr1 = get_archive("euclid-dr1")
 target = parse_coordinates("04:04:57.6 -48:25:12")
@@ -79,9 +76,9 @@ print(dr1.cutout(target, size_arcsec=20, band="VIS").summary())
 
 | Layer | Where | What it does |
 |---|---|---|
-| Python library | `src/agentic_astronomer/` | All the logic. Usable without any AI. |
-| CLI | `agentic-astronomer` | The same functions, for people and scripts. |
-| MCP server | `agentic-astronomer-mcp` | A thin wrapper that exposes the library as tools. |
+| Python library | `src/skyhound/` | All the logic. Usable without any AI. |
+| CLI | `skyhound` | The same functions, for people and scripts. |
+| MCP server | `skyhound-mcp` | A thin wrapper that exposes the library as tools. |
 | Skills | `skills/*/SKILL.md` | Written workflows that tell the agent how to use the tools well. |
 | Claude Code plugin | `.claude-plugin/`, `.mcp.json` | Bundles the server and skills for a one-step install. |
 
@@ -92,13 +89,13 @@ the archive's citation text.
 ## Install (development)
 
 ```bash
-git clone https://github.com/Aureusa/agentic-astronomer.git
-cd agentic-astronomer
+git clone https://github.com/Aureusa/skyhound.git
+cd skyhound
 pip install -e ".[dev]"
 pytest                      # offline tests
 pytest --remote             # also run tests against live archives
-agentic-astronomer --version
-agentic-astronomer-mcp      # starts the MCP server on stdio
+skyhound --version
+skyhound-mcp      # starts the MCP server on stdio
 ```
 
 ## Cutouts for a whole list of objects
@@ -108,14 +105,14 @@ Give a source list and get one cutout per object. The list can be a text file (o
 VOTable, e.g. a `cone_search` result) or a URL; RA/Dec columns are detected.
 
 ```bash
-agentic-astronomer batch-cutouts targets.csv --archive euclid-dr1 --band VIS --size 10
+skyhound batch-cutouts targets.csv --archive euclid-dr1 --band VIS --size 10
 # run it in the background instead (on a cluster: through Slurm)
-export AGENTIC_ASTRONOMER_SLURM_ARGS="-p cpu-short -t 02:00:00 -c 4 --mem 4G"
-agentic-astronomer batch-cutouts targets.csv --archive euclid-dr1 --band VIS --size 10 --background slurm
-agentic-astronomer job-status
+export SKYHOUND_SLURM_ARGS="-p cpu-short -t 02:00:00 -c 4 --mem 4G"
+skyhound batch-cutouts targets.csv --archive euclid-dr1 --band VIS --size 10 --background slurm
+skyhound job-status
 # look at them
-agentic-astronomer quicklook agentic-astronomer-data/batches/<batch>/ --sample 100
-agentic-astronomer citations agentic-astronomer-data/batches/<batch>/
+skyhound quicklook skyhound-data/batches/<batch>/ --sample 100
+skyhound citations skyhound-data/batches/<batch>/
 ```
 
 Batches are resumable (re-running keeps finished cutouts) and write a `manifest.csv`
@@ -137,8 +134,8 @@ kind and FWHM in the header and provenance:
   of Pan-STARRS, DSS plates) are detected and refused.
 
 ```bash
-agentic-astronomer psf "61.24 -48.42" --archive euclid-dr1 --band VIS
-agentic-astronomer psf-batch euclid-dr1:VIS euclid-dr1:NIR_H mast:JWST:F200W panstarrs:r --target "150.1 2.2"
+skyhound psf "61.24 -48.42" --archive euclid-dr1 --band VIS
+skyhound psf-batch euclid-dr1:VIS euclid-dr1:NIR_H mast:JWST:F200W panstarrs:r --target "150.1 2.2"
 ```
 
 ## Validation notebooks
@@ -155,7 +152,7 @@ the diffraction limit, ground-based PSFs and agent PSF runs).
 `cone_search`, `get_cutout`, `run_query`, `search_products`, `download_product`,
 `preview_table`, `quicklook`, `citations`, `start_batch_cutouts`, `start_target_cutouts`,
 `job_status`, `cancel_job`, `inspect_data_record`, `download_data_file` (catalogues
-published with papers on Zenodo), `get_psf`, `start_psf_batch`. Run the server with `agentic-astronomer-mcp` (stdio).
+published with papers on Zenodo), `get_psf`, `start_psf_batch`. Run the server with `skyhound-mcp` (stdio).
 
 ## Logging in to archives
 
@@ -163,14 +160,14 @@ Some archives need an account for non-public data (ESA, ESO) or an API token (MA
 Log in once from a terminal; the agent never sees your password:
 
 ```bash
-agentic-astronomer login euclid-esa        # prompts for username/e-mail and password
-agentic-astronomer auth-status             # which archives need a login, what is stored
-agentic-astronomer logout euclid-esa
+skyhound login euclid-esa        # prompts for username/e-mail and password
+skyhound auth-status             # which archives need a login, what is stored
+skyhound logout euclid-esa
 ```
 
 Credentials go to the system keyring if there is one, otherwise to
-`~/.config/agentic-astronomer/credentials.netrc` (readable only by you). You can also
-set `AGENTIC_ASTRONOMER_<ARCHIVE>_USERNAME` / `_PASSWORD` / `_TOKEN`, or reuse an
+`~/.config/skyhound/credentials.netrc` (readable only by you). You can also
+set `SKYHOUND_<ARCHIVE>_USERNAME` / `_PASSWORD` / `_TOKEN`, or reuse an
 existing `~/.netrc` entry for the archive's host.
 
 Install routes for end users (Claude Code plugin, `claude mcp add`, `pip`) will be

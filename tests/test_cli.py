@@ -7,9 +7,9 @@ from pathlib import Path
 
 import pytest
 
-from agentic_astronomer import cli
-from agentic_astronomer.archives import register, registry
-from agentic_astronomer.core.auth import CredentialStore
+from skyhound import cli
+from skyhound.archives import register, registry
+from skyhound.core.auth import CredentialStore
 from test_auth import PasswordArchive, TokenArchive  # tests/ is on sys.path (rootdir import)
 
 

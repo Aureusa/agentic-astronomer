@@ -5,10 +5,10 @@ Instructions for agents (and people) developing this repository. The roadmap is 
 
 ## Layout
 
-- `src/agentic_astronomer/core/`: coordinates, name resolution, cache, provenance, result types.
-- `src/agentic_astronomer/archives/`: one module per archive, all implementing `archives/base.py`.
-- `src/agentic_astronomer/mcp/server.py`: the MCP server. Thin.
-- `src/agentic_astronomer/cli.py`: the CLI. Same functions as the MCP tools.
+- `src/skyhound/core/`: coordinates, name resolution, cache, provenance, result types.
+- `src/skyhound/archives/`: one module per archive, all implementing `archives/base.py`.
+- `src/skyhound/mcp/server.py`: the MCP server. Thin.
+- `src/skyhound/cli.py`: the CLI. Same functions as the MCP tools.
 - `skills/`: agent workflows (`SKILL.md`); `.claude-plugin/` and `.mcp.json`: plugin packaging.
 
 ## Ground rules
@@ -19,7 +19,7 @@ Instructions for agents (and people) developing this repository. The roadmap is 
   plus a short summary (shape, WCS center, pixel scale, band, row count, a few stats).
 - **Every result is reproducible.** Write `<file>.provenance.json` with: archive, service
   URL, archive environment/release, exact query or parameters, UTC timestamp,
-  `agentic_astronomer` / `astroquery` / `astropy` versions, and the archive's required citation
+  `skyhound` / `astroquery` / `astropy` versions, and the archive's required citation
   or acknowledgement text.
 - **Cap everything.** Default row limit (500), default maximum cutout size, and say in the
   response when output was truncated.
@@ -27,7 +27,7 @@ Instructions for agents (and people) developing this repository. The roadmap is 
   `archive_status`", not a raw traceback.
 - **No credentials in tool arguments, outputs or logs.** Archives get them from
   `CredentialStore` (env vars, keyring, credentials file, `~/.netrc`); people store them
-  with `agentic-astronomer login <archive>`. Only `Credentials.summary()` may be shown.
+  with `skyhound login <archive>`. Only `Credentials.summary()` may be shown.
 - **Pin and verify library APIs.** The `mcp` SDK 2.x renamed `FastMCP` to
   `mcp.server.MCPServer`; check the installed version before writing server code. Do the
   same for astroquery modules, which change between releases.
@@ -52,7 +52,7 @@ pip install -e ".[dev]"
 pytest                 # offline suite (what CI runs)
 pytest --remote        # include live-archive smoke tests
 ruff check . && ruff format --check .
-mypy                   # strict, on src/agentic_astronomer
+mypy                   # strict, on src/skyhound
 ```
 
 Async tests use anyio's pytest plugin: mark them `@pytest.mark.anyio`.
@@ -80,7 +80,7 @@ and column names against the live service's `TAP_SCHEMA`, not documentation alon
 
 Then:
 
-1. Create `src/agentic_astronomer/archives/<name>.py` with a class implementing `Archive`
+1. Create `src/skyhound/archives/<name>.py` with a class implementing `Archive`
    (`name`, `capabilities`, `status()`, `citation()`, `coverage()`, and only the
    capabilities the archive supports: `cone_search()`, `cutout()`, `query()`,
    `search_products()` / `download_product()`). Data methods call

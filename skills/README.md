@@ -1,8 +1,8 @@
 # Skills
 
-Procedures and judgement for agents using the agentic-astronomer tools. Each skill lives in
+Procedures and judgement for agents using the skyhound tools. Each skill lives in
 `skills/<name>/SKILL.md` (frontmatter `name` and a `description` saying *when* to use it),
-with reference files and scripts next to it. Scripts call the `agentic_astronomer` library.
+with reference files and scripts next to it. Scripts call the `skyhound` library.
 
 | Skill | Use it for |
 |---|---|

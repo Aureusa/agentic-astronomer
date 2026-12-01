@@ -26,7 +26,7 @@ CLAUDE = os.environ.get(
         "/resources/native-binary/claude"
     ),
 )
-LAUNCHER = str(Path.home() / "bin/agentic-astronomer-mcp-alice")
+LAUNCHER = str(Path.home() / "bin/skyhound-mcp-alice")
 SESSION_TIMEOUT_S = 40 * 60
 JOB_WAIT_S = 30 * 60
 
@@ -77,8 +77,8 @@ def main() -> int:
         )
         tools.append("Skill")
 
-    env = {"AGENTIC_ASTRONOMER_OUTPUT": str(out), "AGENTIC_ASTRONOMER_LAUNCHER": "local"}
-    config = {"mcpServers": {"agentic-astronomer": {"command": LAUNCHER, "env": env}}}
+    env = {"SKYHOUND_OUTPUT": str(out), "SKYHOUND_LAUNCHER": "local"}
+    config = {"mcpServers": {"skyhound": {"command": LAUNCHER, "env": env}}}
     (base / "mcp.json").write_text(json.dumps(config))
     prompt = case.prompt.format(ws=ws)
     cmd = [

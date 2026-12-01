@@ -56,8 +56,8 @@ from astropy import units as u
 from astropy.coordinates import SkyCoord
 from astropy.table import Table
 
-from agentic_astronomer.archives import get_archive
-from agentic_astronomer.core.coords import parse_target
+from skyhound.archives import get_archive
+from skyhound.core.coords import parse_target
 
 MER_TABLES = {"euclid-dr1": "dr1.mer_catalogue_wide_survey", "euclid-q1": "q1.mer_catalogue"}
 MAX_ROWS = 200_000

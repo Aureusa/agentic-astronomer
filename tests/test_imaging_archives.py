@@ -12,8 +12,8 @@ from astropy.coordinates import SkyCoord
 from astropy.io import fits
 from astropy.wcs import WCS
 
-from agentic_astronomer.core.coverage import AllSky
-from agentic_astronomer.core.errors import (
+from skyhound.core.coverage import AllSky
+from skyhound.core.errors import (
     ArchiveUnavailableError,
     InvalidQueryError,
     OutsideCoverageError,
@@ -52,7 +52,7 @@ class FakeHTTP:
 
 
 def test_panstarrs_cutout(tmp_path: Path) -> None:
-    from agentic_astronomer.archives.panstarrs import FILENAMES_URL, PanSTARRS
+    from skyhound.archives.panstarrs import FILENAMES_URL, PanSTARRS
 
     listing = (
         "projcell subcell ra dec filter mjd type filename shortname badflag\n"
@@ -78,7 +78,7 @@ def test_panstarrs_cutout(tmp_path: Path) -> None:
 
 
 def test_legacysurvey_cutout_and_empty_band(tmp_path: Path) -> None:
-    from agentic_astronomer.archives.legacysurvey import LegacySurvey
+    from skyhound.archives.legacysurvey import LegacySurvey
 
     def handler(url: str, params: dict[str, Any]) -> Resp:
         fill = 0.0 if params["bands"] == "i" else 1.0

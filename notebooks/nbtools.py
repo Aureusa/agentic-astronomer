@@ -22,8 +22,8 @@ from astropy.io import fits
 from astropy.visualization import AsinhStretch, ImageNormalize, LogStretch, PercentileInterval
 from astropy.wcs import WCS
 
-from agentic_astronomer.core.psf import measure_fwhm
-from agentic_astronomer.core.results import ImageResult
+from skyhound.core.psf import measure_fwhm
+from skyhound.core.results import ImageResult
 
 plt.rcParams.update({"figure.dpi": 110, "font.size": 9, "image.origin": "lower"})
 

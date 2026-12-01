@@ -7,16 +7,16 @@ import requests
 from astropy import units as u
 from astropy.coordinates import SkyCoord
 
-from agentic_astronomer.archives import _common
-from agentic_astronomer.archives._common import (
+from skyhound.archives import _common
+from skyhound.archives._common import (
     cone_adql,
     limit_adql,
     validate_columns,
     validate_radius,
     vosi_available,
 )
-from agentic_astronomer.core.errors import InvalidQueryError
-from agentic_astronomer.core.output import output_dir, output_path
+from skyhound.core.errors import InvalidQueryError
+from skyhound.core.output import output_dir, output_path
 
 
 @pytest.mark.parametrize(
@@ -67,7 +67,7 @@ def test_cone_adql() -> None:
 
 
 def test_output_paths(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("AGENTIC_ASTRONOMER_OUTPUT", str(tmp_path))
+    monkeypatch.setenv("SKYHOUND_OUTPUT", str(tmp_path))
     assert output_dir() == tmp_path
     coord = SkyCoord(61.24 * u.deg, -48.42 * u.deg)
     a = output_path("euclid-dr1", "cone", {"r": 10}, ".ecsv", coord=coord)
@@ -76,8 +76,8 @@ def test_output_paths(tmp_path: Any, monkeypatch: pytest.MonkeyPatch) -> None:
     assert a == b != c
     assert a.parent == tmp_path / "euclid-dr1"
     assert a.name.startswith("euclid-dr1_cone_ra61.24000_dec-48.42000_")
-    monkeypatch.delenv("AGENTIC_ASTRONOMER_OUTPUT")
-    assert output_dir().name == "agentic-astronomer-data"
+    monkeypatch.delenv("SKYHOUND_OUTPUT")
+    assert output_dir().name == "skyhound-data"
 
 
 class FakeResponse:

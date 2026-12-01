@@ -1,5 +1,5 @@
 """Outcome checks: did the task get done? Tool-agnostic, so they apply equally to a plain
-Claude Code session (no MCP server, no skills) and to one with agentic-astronomer.
+Claude Code session (no MCP server, no skills) and to one with skyhound.
 
 They look only at what was produced (files anywhere in the workspace or output folder, their
 pixels, WCS and FITS headers) and at the final answer. Process checks (which tools were
@@ -39,7 +39,7 @@ def images(*roots: Path) -> list[dict[str, Any]]:
     """FITS images with centre (deg), pixel scale (arcsec), side (arcsec) and FILTER."""
     from astropy.io import fits
 
-    from agentic_astronomer.core.results import ImageResult
+    from skyhound.core.results import ImageResult
 
     found = []
     for path in all_files(*roots):
@@ -417,7 +417,7 @@ def psfs(*roots: Path) -> list[dict[str, Any]]:
     """2-D FITS that look like PSFs: peak in the central 10 %, compact, mostly positive."""
     from astropy.io import fits
 
-    from agentic_astronomer.core.psf import measure_fwhm
+    from skyhound.core.psf import measure_fwhm
 
     found = []
     for path in all_files(*roots):

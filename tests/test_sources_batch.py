@@ -15,29 +15,29 @@ from astropy import units as u
 from astropy.coordinates import SkyCoord
 from astropy.table import Table
 
-from agentic_astronomer.archives import Archive, ArchiveStatus, Capability, register, registry
-from agentic_astronomer.archives._common import finish_image
-from agentic_astronomer.core import jobs, sources
-from agentic_astronomer.core.batch import BatchSpec, run_batch_cutouts
-from agentic_astronomer.core.citations import collect_citations
-from agentic_astronomer.core.coverage import Coverage, DecRange
-from agentic_astronomer.core.errors import (
+from fakes import write_cutout_fits
+from skyhound.archives import Archive, ArchiveStatus, Capability, register, registry
+from skyhound.archives._common import finish_image
+from skyhound.core import jobs, sources
+from skyhound.core.batch import BatchSpec, run_batch_cutouts
+from skyhound.core.citations import collect_citations
+from skyhound.core.coverage import Coverage, DecRange
+from skyhound.core.errors import (
     CapabilityNotSupportedError,
     InvalidQueryError,
     NameResolutionError,
 )
-from agentic_astronomer.core.output import output_path
-from agentic_astronomer.core.preview import preview_table
-from agentic_astronomer.core.quicklook import load_image, render_mosaic, render_png, stretch
-from agentic_astronomer.core.resolve import ResolvedObject
-from agentic_astronomer.core.results import ImageResult
-from agentic_astronomer.core.sources import read_sources, safe_filename
-from fakes import write_cutout_fits
+from skyhound.core.output import output_path
+from skyhound.core.preview import preview_table
+from skyhound.core.quicklook import load_image, render_mosaic, render_png, stretch
+from skyhound.core.resolve import ResolvedObject
+from skyhound.core.results import ImageResult
+from skyhound.core.sources import read_sources, safe_filename
 
 
 @pytest.fixture(autouse=True)
 def output_in_tmp(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setenv("AGENTIC_ASTRONOMER_OUTPUT", str(tmp_path / "out"))
+    monkeypatch.setenv("SKYHOUND_OUTPUT", str(tmp_path / "out"))
     return tmp_path / "out"
 
 
@@ -182,7 +182,7 @@ def test_explicit_columns_and_errors(tmp_path: Path) -> None:
 
 
 def test_reads_our_own_results(tmp_path: Path) -> None:
-    from agentic_astronomer.core.results import TableResult
+    from skyhound.core.results import TableResult
 
     table = Table(
         {"object_id": [1, 2], "right_ascension": [61.2, 61.3], "declination": [-48.4, -48.5]}
@@ -382,8 +382,8 @@ def test_start_slurm_job(monkeypatch: pytest.MonkeyPatch, source_file: Path) -> 
 
     monkeypatch.setattr(jobs.subprocess, "run", fake_run)
     monkeypatch.setattr(jobs, "_node_local", lambda path: False)  # pytest tmp dirs are local
-    monkeypatch.setenv("AGENTIC_ASTRONOMER_LAUNCHER", "slurm")
-    monkeypatch.setenv("AGENTIC_ASTRONOMER_SLURM_ARGS", "-p cpu-short -t 01:00:00")
+    monkeypatch.setenv("SKYHOUND_LAUNCHER", "slurm")
+    monkeypatch.setenv("SKYHOUND_SLURM_ARGS", "-p cpu-short -t 01:00:00")
     status = jobs.start_job(
         "batch-cutouts", {"sources": str(source_file), "archive": "gaia", "size_arcsec": 10}
     )
@@ -515,7 +515,7 @@ def target_archives(fake_archives: None) -> Iterator[None]:
 
 
 def test_target_cutouts_skips_uncovered_and_stops_at_max(target_archives: None) -> None:
-    from agentic_astronomer.core.target import TargetSpec, run_target_cutouts
+    from skyhound.core.target import TargetSpec, run_target_cutouts
 
     spec = TargetSpec(
         target="10 20",
@@ -543,8 +543,8 @@ def test_target_cutouts_skips_uncovered_and_stops_at_max(target_archives: None) 
 
 
 def test_target_cutouts_nothing_covers(target_archives: None) -> None:
-    from agentic_astronomer.core.errors import OutsideCoverageError
-    from agentic_astronomer.core.target import TargetSpec, run_target_cutouts
+    from skyhound.core.errors import OutsideCoverageError
+    from skyhound.core.target import TargetSpec, run_target_cutouts
 
     with pytest.raises(OutsideCoverageError, match="No archive returned an image"):
         run_target_cutouts(TargetSpec(target="10 20", candidates=[["fake-south", "V"]]))
@@ -591,7 +591,7 @@ def test_large_image_is_downsampled_for_display(tmp_path: Path) -> None:
 def test_discover_surveys_spreads_over_regimes(monkeypatch: pytest.MonkeyPatch) -> None:
     import requests
 
-    from agentic_astronomer.core.target import discover_surveys
+    from skyhound.core.target import discover_surveys
 
     records = [
         {
@@ -674,7 +674,7 @@ class StackOnlyArchive(CutoutArchive):
     ) -> ImageResult:
         from dataclasses import replace
 
-        from agentic_astronomer.core.errors import ArchiveUnavailableError
+        from skyhound.core.errors import ArchiveUnavailableError
 
         if not allow_stacks:
             raise ArchiveUnavailableError("only an observation stack; pass allow_stacks=True")
@@ -683,7 +683,7 @@ class StackOnlyArchive(CutoutArchive):
 
 
 def test_target_cutouts_skips_stacks_unless_allowed(target_archives: None) -> None:
-    from agentic_astronomer.core.target import STACK_LABEL, TargetSpec, run_target_cutouts
+    from skyhound.core.target import STACK_LABEL, TargetSpec, run_target_cutouts
 
     register(StackOnlyArchive)
     candidates = [["fake-stacks", "V"], ["fake-cutouts", "V"]]
@@ -702,8 +702,8 @@ def test_target_cutouts_skips_stacks_unless_allowed(target_archives: None) -> No
 
 
 def test_check_centre(tmp_path: Path) -> None:
-    from agentic_astronomer.archives._common import check_centre
-    from agentic_astronomer.core.errors import ArchiveUnavailableError
+    from skyhound.archives._common import check_centre
+    from skyhound.core.errors import ArchiveUnavailableError
 
     path = tmp_path / "c.fits"
     write_cutout_fits(path, 61.24, -48.42, n=81)  # 8.1" at 0.1"/px

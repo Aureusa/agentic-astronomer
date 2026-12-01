@@ -4,9 +4,9 @@ import pytest
 from astropy import units as u
 from astropy.coordinates import SkyCoord
 
-from agentic_astronomer.core.coords import parse_coordinates, parse_target
-from agentic_astronomer.core.errors import InvalidCoordinateError, NameResolutionError
-from agentic_astronomer.core.resolve import ResolvedObject
+from skyhound.core.coords import parse_coordinates, parse_target
+from skyhound.core.errors import InvalidCoordinateError, NameResolutionError
+from skyhound.core.resolve import ResolvedObject
 
 M31 = SkyCoord("00h42m44.3s +41d16m09s", frame="icrs")
 

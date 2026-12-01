@@ -5,8 +5,8 @@ Thanks for helping. Contributions of new archives, bug fixes and skills are all 
 ## Setup
 
 ```bash
-git clone https://github.com/Aureusa/agentic-astronomer.git
-cd agentic-astronomer
+git clone https://github.com/Aureusa/skyhound.git
+cd skyhound
 pip install -e ".[dev]"
 pytest
 ```

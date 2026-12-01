@@ -14,10 +14,10 @@ from astropy.io import fits
 from astropy.table import Table
 from astropy.wcs import WCS
 
-from agentic_astronomer.archives.clients import stdpsf
-from agentic_astronomer.archives.clients.remote_fits import RangeNotSupportedError, RemoteFITS
-from agentic_astronomer.core.errors import ArchiveUnavailableError, InvalidQueryError
-from agentic_astronomer.core.psf import centre_crop, measure_fwhm, odd_size, save_psf
+from skyhound.archives.clients import stdpsf
+from skyhound.archives.clients.remote_fits import RangeNotSupportedError, RemoteFITS
+from skyhound.core.errors import ArchiveUnavailableError, InvalidQueryError
+from skyhound.core.psf import centre_crop, measure_fwhm, odd_size, save_psf
 
 
 def gaussian(n: int, sigma: float, x0: float = 0.0, y0: float = 0.0) -> np.ndarray:
@@ -153,8 +153,8 @@ def test_remote_fits_refuses_servers_without_ranges() -> None:
 def test_euclid_psf_uses_nearest_grid_stamp(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from agentic_astronomer.archives.euclid import EuclidDR1
-    from agentic_astronomer.core.coverage import AllSky
+    from skyhound.archives.euclid import EuclidDR1
+    from skyhound.core.coverage import AllSky
 
     blob = grid_file()
     archive = EuclidDR1(coverage=AllSky())
@@ -223,7 +223,7 @@ def test_library_native_psf_and_choice(tmp_path: Path) -> None:
 
 
 def test_mast_psf_band_syntax() -> None:
-    from agentic_astronomer.archives.mast import parse_psf_band
+    from skyhound.archives.mast import parse_psf_band
 
     assert parse_psf_band("HST:F814W") == ("HST", None, None, "F814W")
     assert parse_psf_band("hst:wfc3ir:f160w") == ("HST", "WFC3IR", None, "F160W")
@@ -289,7 +289,7 @@ def star_field(tmp_path: Path, sigma_px: float, linear: bool = True) -> tuple[Pa
 
 
 def test_empirical_psf_recovers_fwhm(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from agentic_astronomer.core import psf_empirical
+    from skyhound.core import psf_empirical
 
     sigma = 2.0
     path, stars = star_field(tmp_path, sigma)
@@ -308,7 +308,7 @@ def test_empirical_psf_recovers_fwhm(tmp_path: Path, monkeypatch: pytest.MonkeyP
 def test_empirical_psf_refuses_non_linear_images(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from agentic_astronomer.core import psf_empirical
+    from skyhound.core import psf_empirical
 
     path, stars = star_field(tmp_path, 2.0, linear=False)
     monkeypatch.setattr(psf_empirical, "gaia_stars", lambda coord, radius: stars)
@@ -322,7 +322,7 @@ def test_empirical_psf_refuses_non_linear_images(
 
 
 def test_linearity_slope() -> None:
-    from agentic_astronomer.core.psf_empirical import linearity_slope
+    from skyhound.core.psf_empirical import linearity_slope
 
     g = np.linspace(14, 19, 20)
     assert linearity_slope(10 ** (-0.4 * g), g) == pytest.approx(1.0)
@@ -335,7 +335,7 @@ def test_linearity_slope() -> None:
 def test_psf_batch_writes_cubes_and_resumes(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    from agentic_astronomer.core import psf_batch
+    from skyhound.core import psf_batch
 
     calls: list[str] = []
 
@@ -417,8 +417,8 @@ def catalog_psf_file(stamp: int = 21, n: int = 3) -> bytes:
 
 
 def test_euclid_catalogue_psf_fallback(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    from agentic_astronomer.archives.euclid import EuclidDR1
-    from agentic_astronomer.core.coverage import AllSky
+    from skyhound.archives.euclid import EuclidDR1
+    from skyhound.core.coverage import AllSky
 
     archive = EuclidDR1(coverage=AllSky())
     monkeypatch.setattr(

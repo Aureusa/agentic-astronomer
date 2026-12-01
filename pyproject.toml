@@ -3,14 +3,14 @@ requires = ["hatchling>=1.24"]
 build-backend = "hatchling.build"
 
 [project]
-name = "agentic-astronomer"
+name = "skyhound"
 dynamic = ["version"]
 description = "Retrieve astronomical data from telescope archives: a Python library, CLI and MCP server for AI agents."
 readme = "README.md"
 license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
-authors = [{ name = "agentic-astronomer contributors" }]
+authors = [{ name = "skyhound contributors" }]
 keywords = ["astronomy", "archives", "astroquery", "mcp", "euclid", "gaia", "mast"]
 classifiers = [
     "Development Status :: 2 - Pre-Alpha",
@@ -51,18 +51,18 @@ notebooks = [
 ]
 
 [project.scripts]
-agentic-astronomer = "agentic_astronomer.cli:main"
-agentic-astronomer-mcp = "agentic_astronomer.mcp.server:main"
+skyhound = "skyhound.cli:main"
+skyhound-mcp = "skyhound.mcp.server:main"
 
 [project.urls]
-Homepage = "https://github.com/Aureusa/agentic-astronomer"
-Issues = "https://github.com/Aureusa/agentic-astronomer/issues"
+Homepage = "https://github.com/Aureusa/skyhound"
+Issues = "https://github.com/Aureusa/skyhound/issues"
 
 [tool.hatch.version]
-path = "src/agentic_astronomer/__init__.py"
+path = "src/skyhound/__init__.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/agentic_astronomer"]
+packages = ["src/skyhound"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -89,7 +89,7 @@ exclude = ["notebooks/*.ipynb"]
 [tool.mypy]
 python_version = "3.11"
 strict = true
-packages = ["agentic_astronomer"]
+packages = ["skyhound"]
 mypy_path = "src"
 
 [[tool.mypy.overrides]]

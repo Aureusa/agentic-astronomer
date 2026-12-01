@@ -9,21 +9,21 @@ import pytest
 from mcp import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 
-import agentic_astronomer
-from agentic_astronomer import cli
-from agentic_astronomer.mcp.server import create_server
+import skyhound
+from skyhound import cli
+from skyhound.mcp.server import create_server
 
 
 def test_version() -> None:
-    assert isinstance(agentic_astronomer.__version__, str)
-    assert agentic_astronomer.__version__
+    assert isinstance(skyhound.__version__, str)
+    assert skyhound.__version__
 
 
 def test_cli_version(capsys: pytest.CaptureFixture[str]) -> None:
     with pytest.raises(SystemExit) as exc:
         cli.main(["--version"])
     assert exc.value.code == 0
-    assert agentic_astronomer.__version__ in capsys.readouterr().out
+    assert skyhound.__version__ in capsys.readouterr().out
 
 
 def test_cli_no_args_prints_help(capsys: pytest.CaptureFixture[str]) -> None:
@@ -45,7 +45,7 @@ async def test_server_over_stdio_lists_tools() -> None:
     # LD_LIBRARY_PATH and breaks interpreters from module systems (e.g. Lmod on HPC).
     params = StdioServerParameters(
         command=sys.executable,
-        args=["-m", "agentic_astronomer.mcp.server"],
+        args=["-m", "skyhound.mcp.server"],
         env=dict(os.environ),
     )
     async with (
@@ -53,7 +53,7 @@ async def test_server_over_stdio_lists_tools() -> None:
         ClientSession(read, write) as session,
     ):
         init = await session.initialize()
-        assert init.server_info.name == "agentic-astronomer"
+        assert init.server_info.name == "skyhound"
         result = await session.list_tools()
         from test_mcp_tools import EXPECTED_TOOLS
 

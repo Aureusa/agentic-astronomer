@@ -8,8 +8,8 @@ from astropy import units as u
 from astropy.coordinates import Latitude, Longitude, SkyCoord
 from mocpy import MOC
 
-from agentic_astronomer.core.cache import Cache
-from agentic_astronomer.core.coverage import (
+from skyhound.core.cache import Cache
+from skyhound.core.coverage import (
     AllSky,
     CoverageStatus,
     DecRange,

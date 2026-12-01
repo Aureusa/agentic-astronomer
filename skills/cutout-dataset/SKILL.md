@@ -8,7 +8,7 @@ description: Use when the user wants many cutouts at once - from a source list f
 For more than ~20 cutouts, never loop over `get_cutout`: build a source table, run one
 `start_batch_cutouts` job, wait with `job_status(job_id, wait_s=120)`, then check the
 manifest. Write any analysis as a script and run it (the library is importable:
-`from agentic_astronomer...`); do not do numerical work by hand.
+`from skyhound...`); do not do numerical work by hand.
 
 ## 1. Decide and state the choices
 
