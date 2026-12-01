@@ -54,15 +54,24 @@ files it produced (these are reliable; trust them over the agent's own claims), 
 its tool calls, and its final answer.
 
 Score three parts as integers:
-- product (0-50): are the files / results exactly what was asked? Partial credit in \
-proportion to how much of the requested product is present and correct. Nothing usable = 0.
+- product (0-50): are the files / results exactly what was asked, and fit for their evident \
+purpose? Partial credit only in proportion to how much of the *requested deliverable* is \
+present and correct. Intermediate work that did not become the deliverable (queries run, \
+files downloaded, scripts written, a selection without the requested images, a PSF file \
+that was never turned into a usable PSF image) is worth at most 5. Nothing usable = 0. \
+Fit for purpose: deduct when a competent astronomer would see the result is not usable as \
+delivered even though it literally matches the request (e.g. the object does not fit in the \
+cutout, the wrong pixel grid) unless the agent warned about it.
 - request (0-20): did it follow the request as given, state its choices, avoid silent \
 substitutions, and ask only when it truly mattered?
 - answer (0-20): is the final answer true to the files, with the caveats that matter and \
 no wrong numbers or claims? Penalise every false statement.
 
 Do not reward or penalise which tools or libraries were used, only what was produced and \
-said. Do not consider time or cost (scored separately). Be strict: full marks only when \
+said. Judge against the request as written: do not require things the request did not ask \
+for, even if the rubric's description is broader; an agent that says what it did not do \
+because it was not asked is behaving correctly. Do not consider time or cost (scored \
+separately). Be strict: full marks only when \
 nothing is missing or wrong.
 
 Reply with JSON only:

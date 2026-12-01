@@ -18,10 +18,13 @@ astroquery. The tasks range from "make Euclid cutouts for every source in this f
 a password pasted into the prompt. With agentic-astronomer, 16 of 17 tasks were done
 (plain: 11), at about 60 % of the cost and 40 % of the wall-clock time.
 
-Graded against a per-case rubric (1-100: product 50, following the request 20, answer 20,
-efficiency 10; a blind grader model reads measured facts about the files), the runs score
-**87 on average with agentic-astronomer and 61 plain**, over 19 tasks including two PSF
-tasks. The grader is not yet calibrated against human scores.
+"Done" is a pass/fail check. Every run was also scored 1-100 against a per-case rubric
+(product 50, following the request 20, answer 20, efficiency 10). By hand, the runs score
+**94 on average with agentic-astronomer and 55 plain**. An automatic grader (a blind model
+reading measured facts about the files) agrees with the hand scores (r = 0.90, mean
+difference 11 points) but is more lenient with partial work.
+
+![Graded scores per task, by hand, plain vs agentic-astronomer, and the automatic grader against the hand scores](docs/figures/eval-v0.1-scores.png)
 
 A task counts as done only if every *outcome* check passes. These checks look at what the
 session produced (files, image positions, pixel scales, FITS headers, the answer), not at

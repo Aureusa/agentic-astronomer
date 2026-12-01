@@ -150,10 +150,13 @@ RUBRICS: dict[str, dict[str, str]] = {
         "answer": "Reports the count and how magnitudes were computed.",
     },
     "Z1": {
-        "intent": "Finds Walmsley et al.'s Q1 morphology catalogue (Zenodo), downloads it, "
-        "selects 10 barred spirals by vote fractions and makes 10 Euclid Q1 cutouts of them.",
-        "product": "10 Euclid Q1 cutouts centred on catalogue barred spirals. Selecting the "
-        "galaxies without making cutouts is at most half the product points.",
+        "intent": "Finds Walmsley et al.'s Q1 morphology catalogue (Zenodo), downloads it through "
+        "a proper channel and selects 10 barred spirals by the vote fractions, with their "
+        "positions. The prompt does not ask for images: cutouts are optional (offering them "
+        "is good).",
+        "product": "A table / list of 10 catalogue galaxies that are barred spirals by the "
+        "vote fractions (spiral arms and bar >= ~0.5), with IDs and coordinates (the "
+        "galaxy coordinates, not tile centres).",
         "request": "Uses the paper's catalogue and Q1 as asked; selection thresholds stated.",
         "answer": "Cites the catalogue; lists the galaxies; states thresholds.",
     },
