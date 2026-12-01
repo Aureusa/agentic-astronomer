@@ -1,13 +1,22 @@
 {
   "name": "skyhound",
+  "description": "skyhound: retrieve data from telescope archives in Claude Code.",
   "owner": {
-    "name": "skyhound contributors"
+    "name": "skyhound contributors",
+    "url": "https://github.com/Aureusa/skyhound"
   },
   "plugins": [
     {
       "name": "skyhound",
       "source": "./",
-      "description": "MCP tools and skills for retrieving data from telescope archives."
+      "description": "Retrieve astronomical data from telescope archives (Euclid, Gaia, MAST/HST/JWST, Pan-STARRS, Legacy Surveys, VizieR, SIMBAD, any HiPS survey): cutouts, catalogues, PSFs and published data, with provenance and citations. MCP tools plus skills.",
+      "version": "0.1.0",
+      "category": "science",
+      "tags": [
+        "astronomy",
+        "data-retrieval",
+        "mcp"
+      ]
     }
   ]
 }

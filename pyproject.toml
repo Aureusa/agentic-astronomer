@@ -11,9 +11,9 @@ license = "BSD-3-Clause"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "skyhound contributors" }]
-keywords = ["astronomy", "archives", "astroquery", "mcp", "euclid", "gaia", "mast"]
+keywords = ["astronomy", "archives", "astroquery", "mcp", "euclid", "gaia", "mast", "hst", "jwst", "psf", "cutouts"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
@@ -63,6 +63,19 @@ path = "src/skyhound/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/skyhound"]
+
+[tool.hatch.build.targets.sdist]
+# An explicit list: untracked local files must never end up on PyPI.
+include = [
+    "src/skyhound",
+    "tests",
+    "skills",
+    "scripts/check_install.py",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE",
+    "/pyproject.toml",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

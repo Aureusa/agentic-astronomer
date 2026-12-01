@@ -3,12 +3,63 @@
 An open-source toolbox that lets Claude and other MCP-capable agents retrieve
 astronomical data from telescope archives (Euclid, Gaia, MAST, HiPS cutouts, SIMBAD, …).
 
-> **Status: pre-alpha.** The library, CLI, MCP server and first skills work; packaging
-> comes next. See [TODO.md](TODO.md) for the roadmap.
+> **Status: alpha (0.1).** The library, CLI, MCP server and skills work and are tested;
+> interfaces may still change. See [TODO.md](TODO.md) for the roadmap.
+
+## Install
+
+Pick one. All three use the same package from PyPI; the plugin and `claude mcp add` routes
+need [uv](https://docs.astral.sh/uv/) (`uvx` fetches and runs the server for you).
+
+**1. Claude Code plugin** (MCP server and skills):
+
+```
+/plugin install skyhound --marketplace Aureusa/skyhound
+```
+
+or in two steps: `/plugin marketplace add Aureusa/skyhound`, then
+`/plugin install skyhound@skyhound`. Skills then appear as `skyhound:<skill>`.
+
+**2. MCP server only** (any project, no skills):
+
+```bash
+claude mcp add skyhound -- uvx --from skyhound skyhound-mcp
+```
+
+**3. Python library and CLI** (no AI needed):
+
+```bash
+pip install skyhound
+skyhound --version
+```
+
+Results go to `./skyhound-data` unless `SKYHOUND_OUTPUT` is set. On an HPC cluster, set
+`SKYHOUND_LAUNCHER=slurm` and `SKYHOUND_SLURM_ARGS="-p <partition> -t 02:00:00"` so that
+background jobs (batch cutouts, PSF batches) run through Slurm, not on the login node.
+
+### Other MCP clients
+
+The server speaks MCP over stdio, so any MCP client can use it. For **Claude Desktop**,
+add to `claude_desktop_config.json`; for **Cursor**, to `.cursor/mcp.json` (same shape):
+
+```json
+{
+  "mcpServers": {
+    "skyhound": {
+      "command": "uvx",
+      "args": ["--from", "skyhound", "skyhound-mcp"],
+      "env": { "SKYHOUND_OUTPUT": "/path/to/skyhound-data" }
+    }
+  }
+}
+```
+
+Set `SKYHOUND_OUTPUT` there: desktop apps start the server in a directory you may not
+expect. Without uv, `pip install skyhound` and use `"command": "skyhound-mcp"`.
 
 ## Does it help?
 
-![Graded scores per task: plain Claude Code vs Claude Code with skyhound](docs/figures/eval-v0.1-scores.png)
+![Graded scores per task: plain Claude Code vs Claude Code with skyhound](https://raw.githubusercontent.com/Aureusa/skyhound/main/docs/figures/eval-v0.1-scores.png)
 
 We gave Claude Code (Sonnet 5.5) 19 realistic astronomy data tasks twice: once as a plain
 session with its usual tools (shell, files, web search), and once with the skyhound MCP
@@ -26,11 +77,11 @@ answer; every run was also scored by hand, and the grader's rules were adjusted 
 two disagreed (they agree with r = 0.90). **With skyhound the runs score 89 on average,
 plain 62.** By the pass/fail outcome checks, 18 of 19 tasks were done with skyhound and 12
 plain, at less than half the cost and a quarter of the time
-([pass/fail, cost and time](docs/figures/eval-v0.1-summary.png)).
+([pass/fail, cost and time](https://raw.githubusercontent.com/Aureusa/skyhound/main/docs/figures/eval-v0.1-summary.png)).
 
 [The tasks, checks and rubrics](evals/cases.md) ·
-[per-task pass/fail](docs/figures/eval-v0.1-per-case.png) ·
-[raw numbers](docs/figures/eval-v0.1-results.csv) ·
+[per-task pass/fail](https://raw.githubusercontent.com/Aureusa/skyhound/main/docs/figures/eval-v0.1-per-case.png) ·
+[raw numbers](https://raw.githubusercontent.com/Aureusa/skyhound/main/docs/figures/eval-v0.1-results.csv) ·
 [notebook with every score and its evidence](notebooks/evals.ipynb).
 
 Caveats:
@@ -86,7 +137,7 @@ Tools never return pixels or large tables to the model. They write data to disk 
 a path, a short summary and a `<file>.provenance.json` sidecar with the query, versions and
 the archive's citation text.
 
-## Install (development)
+## Development
 
 ```bash
 git clone https://github.com/Aureusa/skyhound.git
@@ -169,9 +220,6 @@ Credentials go to the system keyring if there is one, otherwise to
 `~/.config/skyhound/credentials.netrc` (readable only by you). You can also
 set `SKYHOUND_<ARCHIVE>_USERNAME` / `_PASSWORD` / `_TOKEN`, or reuse an
 existing `~/.netrc` entry for the archive's host.
-
-Install routes for end users (Claude Code plugin, `claude mcp add`, `pip`) will be
-documented once the package is on PyPI.
 
 ## License
 

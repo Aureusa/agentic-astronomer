@@ -17,6 +17,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- Distribution (Phase 5): version 0.1.0 everywhere (package, plugin, marketplace, and the
+  plugin's MCP server pinned to `skyhound==0.1.0`); complete plugin and marketplace
+  manifests; `py.typed`; README install routes (plugin, `claude mcp add`, pip) and setup
+  for Claude Desktop, Cursor and other MCP clients; absolute image URLs so the README
+  renders on PyPI; `scripts/check_install.py` (CLI, MCP handshake, optional live call);
+  CI job that builds the wheel and smoke-tests it in a clean environment; release workflow
+  (tag `v*` -> PyPI via trusted publishing -> GitHub release); `tests/test_packaging.py`.
 - PSFs (Phase 4b): `Archive.psf()` / MCP `get_psf` / CLI `psf`, and the `psf-batch` job
   (MCP `start_psf_batch`, CLI `psf-batch`): many positions x surveys, one FITS each plus
   a cube per survey/band, a manifest and a mosaic. Every PSF is odd-sized, sum 1, peak

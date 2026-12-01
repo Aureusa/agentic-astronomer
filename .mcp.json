@@ -2,7 +2,11 @@
   "mcpServers": {
     "skyhound": {
       "command": "uvx",
-      "args": ["--from", "skyhound", "skyhound-mcp"]
+      "args": [
+        "--from",
+        "skyhound==0.1.0",
+        "skyhound-mcp"
+      ]
     }
   }
 }

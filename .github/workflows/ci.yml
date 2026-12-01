@@ -32,3 +32,15 @@ jobs:
       - run: pip install -e ".[dev]"
       # Offline only: tests marked @pytest.mark.remote are skipped without --remote.
       - run: pytest
+
+  package:
+    # Build the wheel and sdist, install the wheel into a clean environment, and check that
+    # the CLI and the MCP server start (scripts/check_install.py). Same steps as a release.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv build
+      - run: uv venv /tmp/clean --python 3.12
+      - run: uv pip install --python /tmp/clean/bin/python dist/*.whl
+      - run: PATH=/tmp/clean/bin:$PATH /tmp/clean/bin/python scripts/check_install.py

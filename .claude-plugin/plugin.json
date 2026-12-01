@@ -1,12 +1,25 @@
 {
   "name": "skyhound",
-  "version": "0.0.1",
-  "description": "Retrieve astronomical data (Euclid, Gaia, MAST, HiPS cutouts, SIMBAD) from telescope archives via MCP tools and skills.",
+  "displayName": "skyhound",
+  "version": "0.1.0",
+  "description": "Retrieve astronomical data from telescope archives (Euclid, Gaia, MAST/HST/JWST, Pan-STARRS, Legacy Surveys, VizieR, SIMBAD, any HiPS survey): cutouts, catalogues, PSFs and published data, with provenance and citations. MCP tools plus skills.",
   "author": {
-    "name": "skyhound contributors"
+    "name": "skyhound contributors",
+    "url": "https://github.com/Aureusa/skyhound"
   },
   "homepage": "https://github.com/Aureusa/skyhound",
   "repository": "https://github.com/Aureusa/skyhound",
   "license": "BSD-3-Clause",
-  "keywords": ["astronomy", "archives", "euclid", "gaia", "mast", "astroquery"]
+  "keywords": [
+    "astronomy",
+    "archives",
+    "euclid",
+    "gaia",
+    "hst",
+    "jwst",
+    "mast",
+    "psf",
+    "cutouts",
+    "astroquery"
+  ]
 }

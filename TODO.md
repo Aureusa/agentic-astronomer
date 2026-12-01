@@ -306,16 +306,27 @@ executed with outputs saved, under `notebooks/`.
 
 ## Phase 5 — Claude Code plugin + distribution
 
-- [ ] `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` (verify the
-      current schema in the Claude Code plugin docs).
-- [ ] `.mcp.json` launching the server via `uvx skyhound-mcp` so users need no manual install.
-- [ ] Publish to PyPI via GitHub Actions trusted publishing on tag.
-- [ ] README install section covering all three routes:
-      1. Plugin: `/plugin marketplace add <owner>/skyhound` then `/plugin install skyhound@<marketplace>`
-      2. MCP only: `claude mcp add skyhound -- uvx skyhound-mcp`
-      3. Library only: `pip install skyhound`
-- [ ] Also document setup for other MCP clients (Claude Desktop, Cursor) since MCP is client-agnostic.
-- [ ] Test the full install from a clean machine/container.
+- [x] `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` (checked against the
+      current docs; `claude plugin validate .` passes). Skills load as `skyhound:<skill>`.
+- [x] `.mcp.json` launching the server via `uvx --from skyhound==<version> skyhound-mcp`
+      (pinned so the plugin's skills and server always match).
+- [x] One version (0.1.0) in package, plugin, marketplace and `.mcp.json`; enforced by
+      `tests/test_packaging.py`. `py.typed`. Explicit sdist file list (no local files).
+- [x] Release workflow: tag `v<version>` -> build -> smoke-test the wheel -> PyPI (trusted
+      publishing) -> GitHub release with the changelog section. CI builds and smoke-tests
+      the wheel on every push (`scripts/check_install.py`).
+- [x] README install section: plugin, `claude mcp add`, pip; Claude Desktop / Cursor /
+      other MCP clients; HPC settings. Absolute image URLs (PyPI).
+- [x] Clean install tested (2026-12-01, ALICE compute node): wheel into a fresh venv,
+      CLI + MCP handshake + live tool call; `uvx --from <wheel>` route (61 packages, ~50 s
+      on first start).
+- [ ] One-time setup (repository owner): PyPI pending trusted publisher (project
+      `skyhound`, workflow `release.yml`, environment `pypi`) and the `pypi` environment
+      in the GitHub settings. Then release 0.1.0 (CONTRIBUTING.md, "Releasing").
+- [ ] Until 0.1.0 is on PyPI the plugin's MCP server cannot start (it pins
+      `skyhound==0.1.0`): release before announcing the plugin.
+- [ ] Plugin listing icon: a square PNG (512-2048 px) at `.claude-plugin/icon.png`.
+- [ ] Try the plugin end to end in a fresh Claude Code (marketplace add, install, a task).
 
 ## Phase 6 — Later
 
@@ -335,5 +346,5 @@ executed with outputs saved, under `notebooks/`.
 
 - Euclid, Gaia, MAST, hips2fits and SIMBAD work through library, CLI and MCP.
 - Offline test suite green in CI; remote smoke tests pass manually.
-- Installable as a Claude Code plugin from the GitHub repo and as `uvx skyhound-mcp`.
+- Installable as a Claude Code plugin from the GitHub repo and as `uvx --from skyhound skyhound-mcp`.
 - Every downloaded file has a provenance sidecar with citation text.
