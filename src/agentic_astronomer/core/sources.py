@@ -253,6 +253,8 @@ def _from_table(
     for given in (ra_col, dec_col, id_col, name_col):
         if given is not None and given not in names:
             raise InvalidQueryError(f"Column {given!r} not found. Columns: {', '.join(names[:40])}")
+    if ra_col is None and dec_col is None:
+        ra_col, dec_col = _best_pair(table)
     ra_col = ra_col or _find(names, RA_NAMES)
     dec_col = dec_col or _find(names, DEC_NAMES)
     frame = "icrs"
@@ -270,6 +272,15 @@ def _from_table(
         )
     id_col = id_col or _find([n for n in names if n not in (ra_col, dec_col)], ID_NAMES)
     detected: dict[str, str | None] = {"ra": ra_col, "dec": dec_col, "id": id_col, "frame": frame}
+    others = [
+        f"{r}/{d}"
+        for r, d in PAIRS
+        if r in {n.lower() for n in names}
+        and d in {n.lower() for n in names}
+        and r != (ra_col or "").lower()
+    ]
+    if others:
+        detected["other_coordinate_columns"] = ", ".join(others)
 
     ids = [str(v) for v in table[id_col]] if id_col else [str(i) for i in range(len(table))]
     skipped: list[tuple[int, str]] = []
@@ -304,6 +315,44 @@ def _from_table(
             rows.append((ids[i], obj.ra_deg, obj.dec_deg, obj.name))
             n_resolved += 1
     return SourceList(_rows_table(rows), origin, detected, skipped, n_resolved)
+
+
+PAIRS = (
+    ("ra", "dec"),
+    ("right_ascension", "declination"),
+    ("ra_icrs", "de_icrs"),
+    ("raj2000", "dej2000"),
+    ("_raj2000", "_dej2000"),
+    ("ra_deg", "dec_deg"),
+    ("radeg", "decdeg"),
+    ("s_ra", "s_dec"),
+    ("alpha", "delta"),
+    ("target_ra", "target_dec"),
+)
+
+
+def _best_pair(table: Table) -> tuple[str | None, str | None]:
+    """When several RA/Dec pairs exist, the one with the most distinct positions.
+
+    Catalogues sometimes carry a second pair that is not the object position (e.g. the
+    Euclid Q1 morphology catalogue's ``ra``/``dec`` are tile centres, while
+    ``right_ascension``/``declination`` are the galaxies).
+    """
+    lower = {c.lower(): c for c in table.colnames}
+    present = [(lower[r], lower[d]) for r, d in PAIRS if r in lower and d in lower]
+    if len(present) < 2:
+        return (None, None)
+    sample = table[: min(len(table), 5000)]
+
+    def distinct(pair: tuple[str, str]) -> int:
+        try:
+            ra = np.round(np.asarray(sample[pair[0]], float), 6)
+            dec = np.round(np.asarray(sample[pair[1]], float), 6)
+        except (TypeError, ValueError):
+            return 0
+        return len(set(zip(ra.tolist(), dec.tolist(), strict=True)))
+
+    return max(present, key=distinct)
 
 
 _ID_RA_DEC = re.compile(

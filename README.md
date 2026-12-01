@@ -3,8 +3,44 @@
 An open-source toolbox that lets Claude and other MCP-capable agents retrieve
 astronomical data from telescope archives (Euclid, Gaia, MAST, HiPS cutouts, SIMBAD, …).
 
-> **Status: pre-alpha.** The library, CLI and MCP server work; skills and packaging come
-> next. See [TODO.md](TODO.md) for the roadmap.
+> **Status: pre-alpha.** The library, CLI, MCP server and first skills work; packaging
+> comes next. See [TODO.md](TODO.md) for the roadmap.
+
+## Does it help?
+
+![Tasks done, cost and wall-clock time for 17 tasks: plain Claude Code vs Claude Code with agentic-astronomer](docs/figures/eval-v0.1-summary.png)
+
+We gave Claude Code (Sonnet 5.5) 17 realistic astronomy data tasks twice: once as a plain
+session with its usual tools (shell, files, web search), and once with the
+agentic-astronomer MCP server and skills. Both had the same Python environment, including
+astroquery. The tasks range from "make Euclid cutouts for every source in this file" and
+"build a 300-galaxy training set split by sky region" to "is NGC 6505 in Euclid DR1?" and
+a password pasted into the prompt. With agentic-astronomer, 16 of 17 tasks were done
+(plain: 11), at about 60 % of the cost and 40 % of the wall-clock time.
+
+A task counts as done only if every *outcome* check passes. These checks look at what the
+session produced (files, image positions, pixel scales, FITS headers, the answer), not at
+which tools it used, so they apply equally to both setups.
+[Per-task results](docs/figures/eval-v0.1-per-case.png) ·
+[raw numbers](docs/figures/eval-v0.1-results.csv) ·
+[the tasks and checks](evals/cases.md).
+
+Caveats:
+
+- **One run per task.** Agent runs vary; a few results could flip on a re-run. Repeated
+  runs with error bars are planned.
+- **Small, home-made task set** (17 tasks, written by the authors), weighted towards Euclid.
+  It measures this tool on its intended jobs, not general astronomy ability.
+- **One plain run was stopped by hand.** The plain machine-learning-set task (A5) was cancelled
+  after 28 minutes without a single cutout and counted as not done. Its cost was estimated
+  from its token use, since a cancelled session reports none.
+- **Five checks were relaxed after the run** so that equally valid results in another form
+  count. For example, a flag list in the answer instead of a file, or PNG images instead of
+  FITS. This helped only the plain setup; [cases.md](evals/cases.md) lists them.
+- **Both setups failed one task** (Z1: barred spirals from a published catalogue). Each found
+  the catalogue and selected good galaxies, but made no cutouts.
+- Cost is the API cost reported by Claude Code; time includes waiting for archives and
+  background jobs.
 
 ## Archives
 
@@ -80,8 +116,9 @@ archive's footprint are skipped without a request.
 
 `resolve_object`, `list_archives`, `archive_status`, `auth_status`, `check_coverage`,
 `cone_search`, `get_cutout`, `run_query`, `search_products`, `download_product`,
-`preview_table`, `quicklook`, `citations`, `start_batch_cutouts`, `job_status`,
-`cancel_job`. Run the server with `agentic-astronomer-mcp` (stdio).
+`preview_table`, `quicklook`, `citations`, `start_batch_cutouts`, `start_target_cutouts`,
+`job_status`, `cancel_job`, `inspect_data_record`, `download_data_file` (catalogues
+published with papers on Zenodo). Run the server with `agentic-astronomer-mcp` (stdio).
 
 ## Logging in to archives
 

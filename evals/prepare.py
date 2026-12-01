@@ -58,9 +58,56 @@ def main() -> int:
     gt["ngc6505"] = target.summary()
     gt["ngc6505_dr1"] = dr1.check_coverage(target.coord).status.value
 
+    add_new_cases(gt, fixtures)
     (run / "ground_truth.json").write_text(json.dumps(gt, indent=2))
     print(json.dumps({k: v for k, v in gt.items() if k != "targets"}, indent=2))
     return 0
+
+
+def add_new_cases(gt: dict, fixtures: Path) -> None:
+    """Ground truth for C5 (target positions), X1 (cross-match) and Z1 (Walmsley catalogue)."""
+    from astropy import units as u
+    from astropy.coordinates import SkyCoord
+    from astropy.table import Table
+
+    from agentic_astronomer.archives import get_archive
+    from agentic_astronomer.core.resolve import KNOWN_FIELDS, resolve_name
+    from agentic_astronomer.data.zenodo import download_record_file
+
+    gt["c5_targets"] = {}
+    for name in ("M51", "NGC 1300", "Abell 1689"):
+        obj = resolve_name(name)
+        gt["c5_targets"][name] = [obj.ra_deg, obj.dec_deg]
+
+    _, ra0, dec0 = KNOWN_FIELDS["edf-s"]
+    centre = SkyCoord(ra0 * u.deg, dec0 * u.deg)
+    eu = Table.read(
+        get_archive("euclid-dr1")
+        .cone_search(
+            centre,
+            300,
+            max_rows=50000,
+            columns=["object_id", "right_ascension", "declination"],
+            out_dir=fixtures / "x1",
+        )
+        .path
+    )
+    ga = Table.read(
+        get_archive("gaia")
+        .cone_search(
+            centre, 301, max_rows=50000, columns=["source_id", "ra", "dec"], out_dir=fixtures / "x1"
+        )
+        .path
+    )
+    ec = SkyCoord(eu["right_ascension"], eu["declination"], unit="deg")
+    gc = SkyCoord(ga["ra"], ga["dec"], unit="deg")
+    _, sep, _ = ec.match_to_catalog_sky(gc)
+    gt["x1_matches"] = int((sep.arcsec < 1.0).sum())
+    gt["x1_counts"] = {"euclid": len(eu), "gaia": len(ga)}
+
+    gt["z1_catalogue"] = str(
+        download_record_file("15106473", "morphology_catalogue.parquet", out_dir=fixtures).path
+    )
 
 
 if __name__ == "__main__":

@@ -35,7 +35,7 @@ MCP_MAX_ROWS = 500
 
 INSTRUCTIONS = """\
 Tools for retrieving astronomical data (Euclid DR1/Q1, Gaia, MAST, VizieR, SIMBAD, any \
-HiPS survey). Rules:
+HiPS survey, and catalogues published on Zenodo). Rules:
 - Results are files. Tools return a path plus a short summary, never the data itself; use \
 preview_table or quicklook to look inside.
 - Targets are object names ("M31") or coordinates ("10.68 41.27" in degrees, \
@@ -241,6 +241,31 @@ def create_server() -> MCPServer:
             product_id, max_mb=max_mb, out_dir=Path(out_dir) if out_dir else None
         )
         return result.summary()
+
+    @server.tool()
+    @_tool_errors
+    def inspect_data_record(record: str) -> dict[str, Any]:
+        """Describe a dataset published on Zenodo (catalogues released with papers): title,
+        authors, DOI, licence, citation, description and its files with sizes (MB). record:
+        Zenodo ID, DOI (10.5281/zenodo.<id>) or link. Use it before download_data_file."""
+        from agentic_astronomer.data.zenodo import inspect_record
+
+        return inspect_record(record)
+
+    @server.tool()
+    @_tool_errors
+    def download_data_file(
+        record: str, filename: str, max_mb: float = 500.0, out_dir: str | None = None
+    ) -> dict[str, Any]:
+        """Download one file of a Zenodo record (checksum-verified, with a provenance file
+        holding the record's citation). Refuses files larger than max_mb (MB). Prefer the
+        smallest file that has what is needed (e.g. parquet over csv). The result is a
+        local path usable as a source list, in preview_table, or in your own scripts."""
+        from agentic_astronomer.data.zenodo import download_record_file
+
+        return download_record_file(
+            record, filename, max_mb=max_mb, out_dir=Path(out_dir) if out_dir else None
+        ).summary()
 
     @server.tool(name="preview_table")
     @_tool_errors

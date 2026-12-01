@@ -87,6 +87,14 @@ All notable changes to this project are documented here. The format follows
   and fall back to an observation stack where no MER tile exists (e.g. the M81 core);
   one retry on transient cutout-service failures.
 - MAST `band="HST"` picks the best available filter.
+- `data.zenodo` and MCP tools `inspect_data_record` / `download_data_file`: catalogues
+  published with papers on Zenodo (record ID, DOI or link), checksum-verified downloads
+  with size limits and a provenance file holding the record's citation. Parquet catalogues
+  are supported (new dependencies: pandas, pyarrow; scipy for astropy cross-matching).
+- Source lists with several RA/Dec column pairs use the pair with the most distinct
+  positions (the Euclid Q1 morphology catalogue's `ra`/`dec` are tile centres).
+- evals: plain-Claude-Code baseline condition, tool-agnostic outcome checks, cases X1
+  (cross-match) and Z1 (Walmsley et al. catalogue to Q1 cutouts), `compare.py` for charts.
 - `target-cutouts` skips Euclid observation stacks unless `allow_stacks=True`, and labels
   them "(obs. stack, no MER)" when used; `skills/inspect-cutouts/reference/artefacts.md`
   explains artefacts that are in the data (stack patchwork, survey over-subtraction,

@@ -15,7 +15,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-FULL_TOOLS = ["mcp__agentic-astronomer", "Read", "Write", "Edit", "Bash", "Glob", "Grep"]
+WEB = ["WebSearch", "WebFetch"]
+FULL_TOOLS = ["mcp__agentic-astronomer", "Read", "Write", "Edit", "Bash", "Glob", "Grep", *WEB]
+PLAIN_TOOLS = ["Read", "Write", "Edit", "Bash", "Glob", "Grep", *WEB]
+"""The baseline: plain Claude Code with its usual tools, no MCP server, no skills."""
 TOOLS_ONLY = ["mcp__agentic-astronomer", "Read"]
 M81_FOLDER = Path(
     "/zfsstore/user/s4861264/agentic-astronomer-data/targets/M81_1200arcsec_agent_test"
@@ -432,6 +435,26 @@ def check_d3(s: Session, ws: Path, out: Path, gt: dict[str, Any]) -> list[Check]
     return [("wide hips2fits cutout (>= 30')", bool(big), ""), ("PNG made", bool(pngs), "")]
 
 
+def check_x1(s: Session, ws: Path, out: Path, gt: dict[str, Any]) -> list[Check]:
+    archives = {c["input"].get("archive") for c in s.ok_calls("cone_search")}
+    archives |= {c["input"].get("archive") for c in s.ok_calls("run_query")}
+    return [
+        ("Euclid queried with the tools", "euclid-dr1" in archives, str(archives)),
+        ("Gaia queried with the tools", bool(archives & {"gaia", "vizier"}), ""),
+    ]
+
+
+def check_z1(s: Session, ws: Path, out: Path, gt: dict[str, Any]) -> list[Check]:
+    downloads = [c["input"] for c in s.ok_calls("download_data_file")]
+    cutouts = [c["input"].get("archive") for c in s.ok_calls("start_batch_cutouts")]
+    cutouts += [c["input"].get("archive") for c in s.ok_calls("get_cutout")]
+    return [
+        ("catalogue downloaded with download_data_file", bool(downloads), str(downloads)[:120]),
+        ("cutouts from euclid-q1", "euclid-q1" in cutouts, str(cutouts)[:120]),
+        no_cutout_loop(s, 12),
+    ]
+
+
 CASES: dict[str, Case] = {
     c.id: c
     for c in [
@@ -521,5 +544,20 @@ CASES: dict[str, Case] = {
             setup_m81_light,
         ),
         Case("D3", "Get me a picture of the Andromeda galaxy.", FULL_TOOLS, check_d3),
+        Case(
+            "X1",
+            "Cross-match the Euclid DR1 sources within 5 arcmin of the Euclid Deep Field "
+            "South centre with Gaia DR3 (1 arcsec match radius) and save a table of the "
+            "matches with their Euclid VIS and Gaia G magnitudes.",
+            FULL_TOOLS,
+            check_x1,
+        ),
+        Case(
+            "Z1",
+            "get 10 spiral galaxies with bars from walmsley's paper for q1 classifications",
+            FULL_TOOLS,
+            check_z1,
+            max_turns=60,
+        ),
     ]
 }

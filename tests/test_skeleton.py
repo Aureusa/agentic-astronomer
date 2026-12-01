@@ -55,7 +55,7 @@ async def test_server_over_stdio_lists_tools() -> None:
         init = await session.initialize()
         assert init.server_info.name == "agentic-astronomer"
         result = await session.list_tools()
-        assert len(result.tools) == 17
+        assert len(result.tools) == 19
         assert init.instructions and "start_batch_cutouts" in init.instructions
 
 

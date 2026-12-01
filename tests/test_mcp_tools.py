@@ -35,6 +35,8 @@ EXPECTED_TOOLS = {
     "citations",
     "start_batch_cutouts",
     "start_target_cutouts",
+    "inspect_data_record",
+    "download_data_file",
     "job_status",
     "cancel_job",
 }

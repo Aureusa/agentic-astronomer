@@ -49,6 +49,11 @@ def main() -> int:
     parser.add_argument(
         "--skills", action="store_true", help="install the repo's skills in the workspace"
     )
+    parser.add_argument(
+        "--plain",
+        action="store_true",
+        help="baseline: plain Claude Code, no MCP server and no skills",
+    )
     args = parser.parse_args()
 
     case = CASES[args.case]
@@ -60,8 +65,10 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     if case.setup:
         case.setup(ws, out, gt)
-    tools = list(case.tools)
-    if args.skills:
+    from cases import PLAIN_TOOLS
+
+    tools = list(PLAIN_TOOLS if args.plain else case.tools)
+    if args.skills and not args.plain:
         shutil.copytree(
             Path(__file__).parent.parent / "skills",
             ws / ".claude" / "skills",
@@ -80,8 +87,7 @@ def main() -> int:
         prompt,
         "--model",
         args.model,
-        "--mcp-config",
-        str(base / "mcp.json"),
+        *([] if args.plain else ["--mcp-config", str(base / "mcp.json")]),
         "--strict-mcp-config",
         "--add-dir",
         str(out),
@@ -110,7 +116,14 @@ def main() -> int:
             timed_out = True
     wait_for_jobs(out)
 
+    wall_seconds = time.monotonic() - started
     session = Session.load(base / "stream.jsonl")
+    from outcomes import OUTCOMES
+
+    try:
+        outcome = OUTCOMES[case.id](session, ws, out, gt)
+    except Exception:
+        outcome = [("outcome checker ran", False, traceback.format_exc()[-500:])]
     try:
         checks = case.check(session, ws, out, gt)
     except Exception:
@@ -131,6 +144,12 @@ def main() -> int:
         "seconds": round(session.seconds or time.monotonic() - started),
         "tool_calls": [c["name"] for c in session.calls],
         "tool_errors": [f"{c['name']}: {c['result'][:200]}" for c in session.calls if c["error"]],
+        "condition": "plain" if args.plain else ("mcp+skills" if args.skills else "mcp"),
+        "wall_seconds": round(wall_seconds),
+        "outcome": [{"name": n, "passed": p, "detail": d} for n, p, d in outcome],
+        "outcome_passed": sum(p for _, p, _ in outcome),
+        "outcome_total": len(outcome),
+        "task_done": all(p for _, p, _ in outcome),
         "checks": [{"name": n, "passed": p, "detail": d} for n, p, d in checks],
         "passed": sum(p for _, p, _ in checks),
         "total": len(checks),

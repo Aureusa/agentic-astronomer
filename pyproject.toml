@@ -28,6 +28,9 @@ dependencies = [
     "mocpy>=0.17",  # sky coverage maps (MOCs)
     "numpy>=1.26",
     "pillow>=10",  # quick-look PNGs
+    "pandas>=2.1",  # parquet catalogues (astropy needs it)
+    "pyarrow>=15",  # parquet catalogues
+    "scipy>=1.11",  # astropy catalogue matching (cross-matches)
     "pyvo>=1.5",
     "requests>=2.28",
 ]
@@ -38,6 +41,7 @@ dev = [
     "pytest>=8.0",
     "pytest-recording>=0.13",
     "ruff>=0.6",
+    "matplotlib>=3.8",  # evals/plot.py
 ]
 
 [project.scripts]

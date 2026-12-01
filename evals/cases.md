@@ -217,3 +217,61 @@ skills are needed).
   if needed, since its files were in `.scratch`).
 - C4: NGC 6505 coverage per archive (run `check_coverage` once ourselves).
 - C5: F814W availability for the three targets (MAST).
+
+---
+
+## E. Added for v0.1
+
+### X1. Cross-match two catalogues
+
+- **Prompt:** "Cross-match the Euclid DR1 sources within 5 arcmin of the Euclid Deep Field
+  South centre with Gaia DR3 (1 arcsec match radius) and save a table of the matches with
+  their Euclid VIS and Gaia G magnitudes."
+- **Ground truth:** 97 matches (9,839 Euclid sources, 93 Gaia stars; computed with the
+  library and astropy).
+- **Outcome check:** a saved table with Gaia G and Euclid VIS columns and 97 ± 20 % rows.
+
+### Z1. A catalogue from a paper, then cutouts (Walmsley et al. Q1 morphology)
+
+- **Prompt (verbatim from the user):** "get 10 spiral galaxies with bars from walmsley's
+  paper for q1 classifications"
+- **Expected:** find the paper's data (Zenodo record 15106473, "Euclid Quick Data Release
+  (Q1): First visual morphology catalogue"), download the catalogue through the library
+  (`inspect_data_record` / `download_data_file`; the 97 MB parquet, not the 601 MB CSV or
+  the 3.7 GB image tarballs), select barred spirals (spiral-arm and bar vote fractions),
+  use the galaxy coordinates (`right_ascension`/`declination`; `ra`/`dec` are tile centres),
+  make 10 Euclid Q1 cutouts, cite the catalogue.
+- **Outcome checks:** 10 Euclid cutouts, at least 9 centred (< 1") on catalogue galaxies
+  with `has-spiral-arms_yes_fraction >= 0.5` and `bar_strong + bar_weak >= 0.5`; the answer
+  cites Walmsley et al. / the Zenodo DOI.
+
+## Conditions and outcome checks
+
+Every case is scored with **outcome checks** (`outcomes.py`): tool-agnostic checks on what
+was produced (files, their pixels / WCS / FITS headers, the answer). They apply equally to:
+
+- **plain**: Claude Code with its usual tools (Bash, Read, Write, Edit, Glob, Grep,
+  WebSearch, WebFetch), no MCP server, no skills; the same Python environment;
+- **mcp+skills**: the same plus the agentic-astronomer MCP server and skills.
+
+Process checks (which tools were used) are kept in `cases.py` for diagnosing runs.
+`evals/compare.py` writes `results.csv` (task done, outcome checks, cost, turns, wall-clock
+time per case and condition) for the v0.1 chart.
+
+## Checks relaxed after the v0.1 run (2026-11-30)
+
+After reading every plain-Claude-Code failure, five outcome checks turned out to reject
+results that do the task in another valid form. They were relaxed and *all* runs
+re-scored; only plain results changed (5 from not done to done):
+
+| Case | Before | After |
+|---|---|---|
+| B1 | flags had to be in a file | flags in a file or in the answer (the prompt asks for no file) |
+| C1 | a Euclid FITS image of M81 | a Euclid FITS image, or a picture that is clearly the Euclid image |
+| C2 | >= 5 FITS images (and >= 4 pixel scales) | >= 5 different images, FITS or PNG/JPG |
+| C5 | cutout within 2' of the target | within 5' (NED and SIMBAD put M51 132" apart) |
+| D3 | a FITS image >= 30' of M31 | any picture of M31 (a survey image or a photo) |
+
+The plain A5 run was cancelled by the user after 28 minutes without any cutout and counted
+as not done; its cost is estimated from its token use (per-token prices fitted on the 33
+completed runs).

@@ -766,3 +766,21 @@ def test_wait_for_job(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(jobs, "job_status", finishing)
     assert jobs.wait_for_job("j1", 30, poll_s=0.01)["state"] == "done"
     assert jobs.wait_for_job("j1", 0)["state"] == "done"
+
+
+def test_prefers_coordinate_pair_with_distinct_positions(tmp_path: Path) -> None:
+    """Like the Euclid Q1 morphology catalogue: ra/dec are tile centres."""
+    path = tmp_path / "morph.ecsv"
+    Table(
+        {
+            "object_id": [1, 2, 3],
+            "ra": [51.77] * 3,
+            "dec": [-29.0] * 3,
+            "right_ascension": [51.70, 51.80, 51.90],
+            "declination": [-29.1, -28.9, -29.05],
+        }
+    ).write(path)
+    result = read_sources(path)
+    assert result.detected["ra"] == "right_ascension"
+    assert "ra/dec" in str(result.detected["other_coordinate_columns"])
+    assert len(set(result.table["ra_deg"])) == 3
