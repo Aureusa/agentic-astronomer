@@ -18,6 +18,11 @@ astroquery. The tasks range from "make Euclid cutouts for every source in this f
 a password pasted into the prompt. With agentic-astronomer, 16 of 17 tasks were done
 (plain: 11), at about 60 % of the cost and 40 % of the wall-clock time.
 
+Graded against a per-case rubric (1-100: product 50, following the request 20, answer 20,
+efficiency 10; a blind grader model reads measured facts about the files), the runs score
+**87 on average with agentic-astronomer and 61 plain**, over 19 tasks including two PSF
+tasks. The grader is not yet calibrated against human scores.
+
 A task counts as done only if every *outcome* check passes. These checks look at what the
 session produced (files, image positions, pixel scales, FITS headers, the answer), not at
 which tools it used, so they apply equally to both setups.

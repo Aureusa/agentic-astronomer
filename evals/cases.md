@@ -290,3 +290,19 @@ re-scored; only plain results changed (5 from not done to done):
 The plain A5 run was cancelled by the user after 28 minutes without any cutout and counted
 as not done; its cost is estimated from its token use (per-token prices fitted on the 33
 completed runs).
+
+## Graded scores (added 2026-12-01)
+
+"Done" is binary and only as strict as the outcome checks. Every run is also scored
+1-100 against a per-case rubric ([rubrics.py](rubrics.py)): **product 50** (the files are
+exactly what was asked), **request 20** (followed as given, choices stated), **answer 20**
+(true to the files, caveats, no wrong numbers) and **efficiency 10** (wall time: 10 up to
+2 min, 0 at 30 min, log-linear). Product, request and answer are scored by a blind grader
+model (Claude Opus 5.5, no tools) from a fact sheet built from the files on disk: measured
+properties of every FITS image and table, the outcome-check details, a tool-call digest and
+the answer, with run and condition names removed ([score.py](score.py)):
+
+    python evals/score.py <run dir> ... --out <scores dir>
+
+`notebooks/score_by_hand.ipynb` shows one run's products and records a person's scores,
+to check the grader against human judgement.

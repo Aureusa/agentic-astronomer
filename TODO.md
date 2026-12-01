@@ -292,6 +292,18 @@ executed with outputs saved, under `notebooks/`.
       matched PSFs at one position, agent PSF runs.
 - [ ] `evals.ipynb`: the v0.1 comparison (plain vs agentic-astronomer).
 
+## Phase 4d — Graded evals (2026-12-01)
+
+- [x] Rubrics per case (product 50 / request 20 / answer 20 / efficiency 10), blind grader on
+      fact sheets from the run folders, hand-scoring notebook. First pass: 87.3 (mcp+skills)
+      vs 61.3 (plain) over 19 cases.
+- [ ] Calibrate: score 6-8 runs by hand (`score_by_hand.ipynb`), compare with the grader,
+      adjust rubrics or grader instructions if they disagree.
+- [ ] Grader variance: grade a few runs 3x (one plain P2 run scored 64 and 70 on two passes).
+- [ ] Fix what the grades found: A5 cutouts are 65-66 px for "64x64 px" (the size in arcsec
+      rounds; offer an exact pixel size), Z1 stops before the cutouts, C4 lists archives
+      without checking them.
+
 ## Phase 5 — Claude Code plugin + distribution
 
 - [ ] `.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` (verify the

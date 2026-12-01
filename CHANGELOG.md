@@ -23,6 +23,9 @@ All notable changes to this project are documented here. The format follows
 - `psf-models` skill (which PSF source per survey, single and batch retrieval, checks).
 - Validation notebooks `notebooks/cutouts.ipynb` and `notebooks/psfs.ipynb`.
 - Eval cases P1-P2 (Euclid VIS PSF, five-survey PSF comparison).
+- Graded eval scores (1-100): per-case rubrics (`evals/rubrics.py`) and a blind grader on
+  fact sheets built from the run folders (`evals/score.py`); `notebooks/score_by_hand.ipynb`
+  for human scores.
 - New dependency: photutils.
 - Study references for `inspect-cutouts`: `reference/euclid-byol.md` (galaxy cutouts
   for self-supervised pretraining, with the Walmsley et al. 2025 selection) and
