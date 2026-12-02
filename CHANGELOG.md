@@ -59,6 +59,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Compatible with astroquery 0.4.12 (CI installs the newest): Euclid cutouts no longer pass
+  the deprecated `instrument` / `id` arguments to it (still passed to older versions); the
+  recorded-response tests ignore request details that differ between astroquery versions
+  (Euclid cutout parameters, VizieR's `-out.meta`). Observation-stack cutouts (M81) still
+  work with 0.4.12.
 - `find_empty_positions.py` selected on `flux_vis_psf`, which is NaN for ~15 % of large
   galaxies and saturated stars, and treated every source as a point; it now uses
   `flux_segmentation` and keeps positions clear of each source's isophotal extent.

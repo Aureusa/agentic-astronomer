@@ -269,7 +269,10 @@ def test_unknown_band() -> None:
         normalise_band("K")
 
 
-def test_euclid_cutout() -> None:
+def test_euclid_cutout(monkeypatch: pytest.MonkeyPatch) -> None:
+    from skyhound.archives import euclid as euclid_module
+
+    monkeypatch.setattr(euclid_module, "CUTOUT_IDS", True)  # astroquery < 0.4.12
     archive = euclid()
     result = archive.cutout(EDFS, 4, band="H")
     call = archive.client.cutout_calls[0]
@@ -278,6 +281,7 @@ def test_euclid_cutout() -> None:
     assert call["file_path"].endswith("/VIS/EUC_102021014.fits")
     assert call["radius"].to_value(u.arcsec) == pytest.approx(2)
     assert result.path.is_file()
+
     assert result.band == "NIR_H"
     assert result.shape == (41, 41)
     assert result.wcs_center == pytest.approx((61.24, -48.42), abs=1e-5)
@@ -286,6 +290,17 @@ def test_euclid_cutout() -> None:
     assert prov.extra["image"]["image_id"] == 102021014
     assert prov.extra["image"]["kind"] == "MER mosaic"
     assert not result.notes
+
+
+def test_euclid_cutout_new_astroquery(monkeypatch: pytest.MonkeyPatch) -> None:
+    from skyhound.archives import euclid as euclid_module
+
+    monkeypatch.setattr(euclid_module, "CUTOUT_IDS", False)  # astroquery >= 0.4.12
+    archive = euclid()
+    archive.cutout(EDFS, 4, band="H")
+    call = archive.client.cutout_calls[0]
+    assert "instrument" not in call and "id" not in call
+    assert call["file_path"].endswith("/VIS/EUC_102021014.fits")
 
 
 def test_euclid_cutout_picks_fits_among_extracted_files() -> None:
@@ -325,7 +340,10 @@ def test_euclid_no_image_found() -> None:
         archive.cutout(EDFS, 4)
 
 
-def test_euclid_falls_back_to_observation_stack() -> None:
+def test_euclid_falls_back_to_observation_stack(monkeypatch: pytest.MonkeyPatch) -> None:
+    from skyhound.archives import euclid as euclid_module
+
+    monkeypatch.setattr(euclid_module, "CUTOUT_IDS", True)
     """Like the M81 core: nearby MER tiles exist but none contains the position."""
 
     def answer(adql: str) -> Table:

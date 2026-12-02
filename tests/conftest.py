@@ -75,6 +75,48 @@ def _strip_response_cookies(response: dict[str, Any]) -> dict[str, Any]:
     return response
 
 
+# Request details that differ between astroquery versions without changing the request's
+# meaning: 0.4.12 stopped sending COLLECTION and OBSID with Euclid cutouts, and asks VizieR
+# for extra metadata (-out.meta=huUD instead of huD) inside its query script.
+VERSION_DEPENDENT_PARAMS = {"COLLECTION", "OBSID"}
+VERSION_DEPENDENT_LINES = ("-out.meta=",)
+
+
+def _strip_lines(value: str) -> str:
+    return "\n".join(
+        line for line in value.split("\n") if not line.startswith(VERSION_DEPENDENT_LINES)
+    )
+
+
+def _query_core(r1: Any, r2: Any) -> None:
+    """vcrpy matcher: the query strings agree apart from version-dependent parameters."""
+    a = sorted(q for q in r1.query if q[0] not in VERSION_DEPENDENT_PARAMS)
+    b = sorted(q for q in r2.query if q[0] not in VERSION_DEPENDENT_PARAMS)
+    assert a == b, f"query differs: {a} != {b}"
+
+
+def _form_core(r1: Any, r2: Any) -> None:
+    """vcrpy matcher: POST bodies agree apart from version-dependent form fields."""
+    from urllib.parse import parse_qsl
+
+    def core(body: Any) -> Any:
+        if not body:
+            return body
+        text = body.decode() if isinstance(body, bytes) else str(body)
+        try:
+            pairs = parse_qsl(text, keep_blank_values=True, strict_parsing=True)
+        except ValueError:
+            return text
+        return sorted((k, _strip_lines(v)) for k, v in pairs if k not in VERSION_DEPENDENT_PARAMS)
+
+    assert core(r1.body) == core(r2.body), "body differs"
+
+
+def pytest_recording_configure(config: Any, vcr: Any) -> None:
+    vcr.register_matcher("query_core", _query_core)
+    vcr.register_matcher("body_core", _form_core)
+
+
 @pytest.fixture(scope="module")
 def vcr_config() -> dict[str, object]:
     """pytest-recording: never store credentials or session cookies (requests or responses);
@@ -84,5 +126,5 @@ def vcr_config() -> dict[str, object]:
         "filter_headers": ["authorization", "cookie", "set-cookie"],
         "filter_post_data_parameters": ["username", "password"],
         "decode_compressed_response": True,
-        "match_on": ["method", "scheme", "host", "port", "path", "query", "body"],
+        "match_on": ["method", "scheme", "host", "port", "path", "query_core", "body_core"],
     }

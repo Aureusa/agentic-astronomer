@@ -74,6 +74,21 @@ PSF_FILTERS = {
 CUTOUT_ATTEMPTS = 3
 CUTOUT_RETRY_WAIT_S = 5.0
 _CUTOUT_LOCK = threading.Lock()
+
+
+def _cutout_takes_ids() -> bool:
+    """astroquery < 0.4.12 sends ``instrument`` and ``id`` with a cutout request; 0.4.12
+    deprecated both (the file path is enough), so pass them only to older versions."""
+    try:
+        import astroquery
+
+        parts = tuple(int(p) for p in re.findall(r"\d+", astroquery.__version__)[:3])
+    except Exception:
+        return True
+    return parts < (0, 4, 12)
+
+
+CUTOUT_IDS = _cutout_takes_ids()
 """One cutout request at a time per process: the ESA cutout service returns other
 requests' cutouts when called concurrently (7 of 40 wrong with 4 parallel requests, Nov
 2026), and sometimes answers HTTP 200 with an empty body."""
@@ -430,15 +445,16 @@ class EuclidArchive(TapArchive):
                 if attempt:
                     time.sleep(CUTOUT_RETRY_WAIT_S)
                 try:
+                    request: dict[str, Any] = {
+                        "file_path": server_file,
+                        "coordinate": coord.icrs,
+                        "radius": (size_arcsec / 2) * u.arcsec,
+                        "output_file": str(Path(tmp) / f"cutout{attempt}.fits"),
+                    }
+                    if CUTOUT_IDS:
+                        request.update(instrument=instrument, id=str(tile["image_id"]))
                     with _CUTOUT_LOCK:
-                        files = self.client.get_cutout(
-                            file_path=server_file,
-                            instrument=instrument,
-                            id=str(tile["image_id"]),
-                            coordinate=coord.icrs,
-                            radius=(size_arcsec / 2) * u.arcsec,
-                            output_file=str(Path(tmp) / f"cutout{attempt}.fits"),
-                        )
+                        files = self.client.get_cutout(**request)
                 except Exception as exc:
                     raise ArchiveUnavailableError(
                         f"Euclid cutout service failed ({type(exc).__name__}: "
