@@ -7,7 +7,7 @@ mechanism in ``Archive._login``; this module only finds and stores the credentia
 Credentials are looked up in this order, first hit wins:
 
 1. Environment: ``SKYHOUND_<ARCHIVE>_USERNAME`` / ``_PASSWORD`` / ``_TOKEN``
-   (archive name upper-cased, ``-`` -> ``_``; e.g. ``SKYHOUND_EUCLID_ESA_PASSWORD``).
+   (archive name upper-cased, ``-`` -> ``_``; e.g. ``SKYHOUND_EUCLID_DR1_PASSWORD``).
 2. The system keyring, when a real backend exists (macOS Keychain, Windows Credential
    Locker, Secret Service). Headless HPC nodes usually have none.
 3. Our own netrc-format file, ``~/.config/skyhound/credentials.netrc`` (mode
@@ -76,7 +76,7 @@ class Credentials:
 
 
 def env_var_names(archive: str) -> dict[str, str]:
-    """Environment variable names for an archive, e.g. for 'euclid-esa'."""
+    """Environment variable names for an archive, e.g. for 'euclid-dr1'."""
     stem = ENV_PREFIX + re.sub(r"[^A-Za-z0-9]", "_", archive).upper()
     return {
         "username": f"{stem}_USERNAME",

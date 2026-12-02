@@ -85,7 +85,7 @@ class Archive(ABC):
     """
 
     name: ClassVar[str]
-    """Registry key: lowercase, e.g. 'gaia' or 'euclid-esa'."""
+    """Registry key: lowercase, e.g. 'gaia' or 'euclid-dr1'."""
     title: ClassVar[str] = ""
     """Human-readable name, e.g. 'ESA Gaia Archive'."""
     description: ClassVar[str] = ""

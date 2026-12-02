@@ -3,7 +3,9 @@
 <img src="https://raw.githubusercontent.com/Aureusa/skyhound/main/docs/logo/skyhound-logo.svg" alt="skyhound logo" width="96" align="right">
 
 An open-source toolbox that lets Claude and other MCP-capable agents retrieve
-astronomical data from telescope archives (Euclid, Gaia, MAST, HiPS cutouts, SIMBAD, …).
+astronomical data from telescope archives: cutouts, catalogues, PSFs and published data
+from Euclid, Gaia, MAST (HST, JWST, TESS), Pan-STARRS, the Legacy Surveys, VizieR, SIMBAD
+and any HiPS survey, each file with its provenance and citation.
 
 > **Status: alpha (0.1).** The library, CLI, MCP server and skills work and are tested;
 > interfaces may still change. See [TODO.md](TODO.md) for the roadmap.
@@ -20,7 +22,10 @@ need [uv](https://docs.astral.sh/uv/) (`uvx` fetches and runs the server for you
 ```
 
 or in two steps: `/plugin marketplace add Aureusa/skyhound`, then
-`/plugin install skyhound@skyhound`. Skills then appear as `skyhound:<skill>`.
+`/plugin install skyhound@skyhound`. Skills then appear as `skyhound:<skill>`. The first
+start takes about a minute while uv builds the server's own environment (it never touches
+your Python environments); later sessions reuse it. To update to a new release, run
+`/plugin marketplace update skyhound`, then `/plugin update skyhound@skyhound`.
 
 **2. MCP server only** (any project, no skills):
 
@@ -213,10 +218,13 @@ Some archives need an account for non-public data (ESA, ESO) or an API token (MA
 Log in once from a terminal; the agent never sees your password:
 
 ```bash
-skyhound login euclid-esa        # prompts for username/e-mail and password
+skyhound login euclid-dr1        # prompts for username/e-mail and password
 skyhound auth-status             # which archives need a login, what is stored
-skyhound logout euclid-esa
+skyhound logout euclid-dr1
 ```
+
+With only the plugin or `claude mcp add` installed, the `skyhound` command is not on your
+PATH; run it through uv instead: `uvx --from skyhound skyhound login euclid-dr1`.
 
 Credentials go to the system keyring if there is one, otherwise to
 `~/.config/skyhound/credentials.netrc` (readable only by you). You can also
