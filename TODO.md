@@ -320,13 +320,12 @@ executed with outputs saved, under `notebooks/`.
 - [x] Clean install tested (2026-12-01, ALICE compute node): wheel into a fresh venv,
       CLI + MCP handshake + live tool call; `uvx --from <wheel>` route (61 packages, ~50 s
       on first start).
-- [ ] One-time setup (repository owner): PyPI pending trusted publisher (project
-      `skyhound`, workflow `release.yml`, environment `pypi`) and the `pypi` environment
-      in the GitHub settings. Then release 0.1.0 (CONTRIBUTING.md, "Releasing").
-- [ ] Until 0.1.0 is on PyPI the plugin's MCP server cannot start (it pins
-      `skyhound==0.1.0`): release before announcing the plugin.
+- [x] Trusted publishing set up (PyPI publisher + `pypi` environment); **0.1.0 released
+      2026-12-02** (PyPI and GitHub release, via the workflow). Verified from PyPI on a clean
+      compute node: CLI, MCP handshake (21 tools), live tool call, plugin `uvx` route.
 - [x] Plugin listing icon: `.claude-plugin/icon.png` (1024 px); logo in `docs/logo/` (SVG, PNGs 16-1024 px, favicon).
-- [ ] Try the plugin end to end in a fresh Claude Code (marketplace add, install, a task).
+- [x] Plugin tried end to end in a fresh Claude Code session (install, task): works. The
+      first start builds the server's environment with uvx (cached afterwards).
 
 ## Phase 6 — Later
 
