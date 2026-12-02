@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## Unreleased
 
+## 0.1.1 (2026-12-02)
+
+Documentation release: the README on PyPI now matches the released package.
+
+### Fixed
+
+- README: the login example used `euclid-esa`, which is not an archive name (`skyhound login
+  euclid-esa` fails); it is `euclid-dr1`.
+- README: with only the plugin or `claude mcp add` installed, log in with
+  `uvx --from skyhound skyhound login <archive>`; the plugin's first start builds its
+  environment (about a minute, then cached); how to update the plugin.
+- README: the introduction lists what skyhound retrieves (PSFs, Pan-STARRS, Legacy Surveys).
+
 ## 0.1.0 (2026-12-02)
 
 ### Changed

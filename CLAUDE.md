@@ -57,6 +57,22 @@ mypy                   # strict, on src/skyhound
 
 Async tests use anyio's pytest plugin: mark them `@pytest.mark.anyio`.
 
+## Releasing
+
+Full checklist and the one-time PyPI setup: [CONTRIBUTING.md](CONTRIBUTING.md#releasing).
+
+1. Set the version in **all four** places: `src/skyhound/__init__.py`,
+   `.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and `.mcp.json`
+   (`skyhound==<version>`). `tests/test_packaging.py` fails if they differ.
+2. `CHANGELOG.md`: move the entries under `## Unreleased` to `## <version> (<date>)` and
+   leave an empty `## Unreleased` above it (the release notes are taken from that section).
+3. Checks pass (`ruff`, `mypy`, `pytest`); `uv build` works.
+4. Commit on `main`, tag `v<version>`; a person pushes `main` and then the tag. The release
+   workflow publishes to PyPI and creates the GitHub release; never upload by hand.
+5. Afterwards, check the PyPI page and `uvx --from skyhound==<version> skyhound --version`.
+
+Patch releases (0.1.x) for fixes and docs; minor (0.x.0) for new tools, archives or skills.
+
 ## Adding an archive
 
 **Choose the client first.** The `Archive` subclass is a thin adapter; the code that
