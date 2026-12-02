@@ -325,7 +325,7 @@ executed with outputs saved, under `notebooks/`.
       in the GitHub settings. Then release 0.1.0 (CONTRIBUTING.md, "Releasing").
 - [ ] Until 0.1.0 is on PyPI the plugin's MCP server cannot start (it pins
       `skyhound==0.1.0`): release before announcing the plugin.
-- [ ] Plugin listing icon: a square PNG (512-2048 px) at `.claude-plugin/icon.png`.
+- [x] Plugin listing icon: `.claude-plugin/icon.png` (1024 px), logo `docs/logo.svg`.
 - [ ] Try the plugin end to end in a fresh Claude Code (marketplace add, install, a task).
 
 ## Phase 6 — Later
