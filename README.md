@@ -68,7 +68,7 @@ session with its usual tools (shell, files, web search), and once with the skyho
 server and skills. Both had the same Python environment, including astroquery. The tasks
 range from "make Euclid cutouts for every source in this file", "build a 300-galaxy
 training set split by sky region" and "get me the PSFs of five telescopes" to "is NGC 6505
-in Euclid DR1?" and a password pasted into the prompt.
+in Euclid DR1?".
 
 Every run was scored 1-100 against a rubric written per task: the product (50: is it
 exactly what was asked, and usable?), following the request (20), the answer (20: true
