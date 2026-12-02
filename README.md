@@ -1,6 +1,6 @@
 # skyhound
 
-<img src="https://raw.githubusercontent.com/Aureusa/skyhound/main/docs/logo.svg" alt="skyhound logo: a hound sniffing a star" width="96" align="right">
+<img src="https://raw.githubusercontent.com/Aureusa/skyhound/main/docs/logo/skyhound-logo.svg" alt="skyhound logo" width="96" align="right">
 
 An open-source toolbox that lets Claude and other MCP-capable agents retrieve
 astronomical data from telescope archives (Euclid, Gaia, MAST, HiPS cutouts, SIMBAD, …).
